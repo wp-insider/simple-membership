@@ -174,8 +174,14 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: mysqli, curl
-          tools: wp-cli
           coverage: none
+
+      - name: Install WP-CLI
+        # A fixed WP-CLI version that still runs on PHP 7.4 (the latest one, from "tools: wp-cli", may not).
+        run: |
+          curl -sSfL -o /tmp/wp-cli.phar https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar
+          sudo install -m 0755 /tmp/wp-cli.phar /usr/local/bin/wp
+          wp --info
 
       - name: Install a WordPress test site with the plugin
         run: |

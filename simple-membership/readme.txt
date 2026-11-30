@@ -5,7 +5,7 @@ Tags: member, members, members only, membership, memberships, register, WordPres
 Requires at least: 6.0
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 4.9.1
+Stable tag: 4.9.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -196,7 +196,7 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 
 == Changelog ==
 
-= WIP =
+= 4.9.2 =
 - Comments on protected posts are now also hidden in the comments feed and in the comment excerpt (for example, the Latest Comments block).
 - The manual excerpt of a protected post is now hidden from users without access (REST API, RSS/Atom feeds, the Post Excerpt block). Excerpts made automatically from the post content were already protected.
 

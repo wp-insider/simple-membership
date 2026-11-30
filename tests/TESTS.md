@@ -26,7 +26,7 @@ The older Docker setup in this folder ([readme.md](readme.md), [composer.json](c
 
 ## Endpoint tests ([e2e/run-endpoint-tests.php](e2e/run-endpoint-tests.php))
 
-The site is set up with WP-CLI. [e2e/setup-site.php](e2e/setup-site.php) creates the level, the button and the members.
+The site is set up with WP-CLI. The workflow installs a fixed WP-CLI version (2.12.0), because the latest one, installed by setup-php's `tools: wp-cli`, wasn't installed on PHP 7.4 (the job failed with `wp: command not found`). [e2e/setup-site.php](e2e/setup-site.php) creates the level, the button and the members.
 [e2e/mu-plugin-fake-paypal-verification.php](e2e/mu-plugin-fake-paypal-verification.php) answers PayPal's IPN verification request (VERIFIED, or INVALID for the rejection test).
 It also saves the member ID of the last `swpm_payment_refunded` action, for the refund checks.
 The Stripe events are signed with a test signing secret. IPNs are made from the anonymized fixtures in [fixtures/paypal-ipn/](fixtures/paypal-ipn/).

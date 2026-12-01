@@ -1,0 +1,34 @@
+{
+  "status": "ACTIVE",
+  "status_change_note": "Approve activating subscription",
+  "status_update_time": "2026-12-01T06:25:34Z",
+  "id": "I-TESTREGULAR001",
+  "plan_id": "P-TESTREGULARPLAN01",
+  "start_time": "2026-12-01T06:25:23Z",
+  "quantity": "1",
+  "shipping_amount": { "currency_code": "USD", "value": "0.0" },
+  "subscriber": {
+    "email_address": "buyer@example.com",
+    "payer_id": "TESTPAYERID01",
+    "name": { "given_name": "Test", "surname": "Buyer" },
+    "tenant": "PAYPAL",
+    "shipping_address": {
+      "name": { "full_name": "Test Buyer" },
+      "address": { "address_line_1": "1 Test Street", "admin_area_2": "Testville", "admin_area_1": "CA", "postal_code": "90001", "country_code": "US" }
+    }
+  },
+  "billing_info": {
+    "outstanding_balance": { "currency_code": "USD", "value": "0.0" },
+    "current_cycle_sequence": 1,
+    "cycle_executions": [
+      { "tenure_type": "REGULAR", "sequence": 1, "cycles_completed": 1, "cycles_remaining": 1, "current_pricing_scheme_version": 1, "total_cycles": 2 }
+    ],
+    "last_payment": { "amount": { "currency_code": "USD", "value": "22.0" }, "time": "2026-12-01T06:25:34Z" },
+    "next_billing_time": "2026-12-01T10:00:00Z",
+    "final_payment_time": "2026-12-01T10:00:00Z",
+    "failed_payments_count": 0
+  },
+  "create_time": "2026-12-01T06:25:33Z",
+  "update_time": "2026-12-01T06:25:34Z",
+  "plan_overridden": false
+}

@@ -1,0 +1,15 @@
+{
+  "status": "APPROVAL_PENDING",
+  "id": "I-TESTTRIAL0001",
+  "plan_id": "P-TESTTRIALPLAN0001",
+  "start_time": "2026-12-01T06:10:33Z",
+  "quantity": "1",
+  "subscriber": {
+    "email_address": "buyer@example.com",
+    "payer_id": "TESTPAYERID01",
+    "name": { "given_name": "Test", "surname": "Buyer" },
+    "tenant": "PAYPAL"
+  },
+  "create_time": "2026-12-01T06:10:33Z",
+  "plan_overridden": false
+}

@@ -77,6 +77,11 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - The main shortcodes are registered, the login form renders for a visitor, the registration form shortcode runs.
 - The thank you page doesn't show a paid registration link based on the IP address.
 
+**PayPal PPCP subscription checkout validation** (test-ppcp-subscription-validation.php; the PayPal API answers are real sandbox answers in [fixtures/paypal-ppcp/](../fixtures/paypal-ppcp/), from the two 2026-12 reports)
+- An approved (ACTIVE) subscription is accepted: a free trial (the trial info is saved, trial amount 0) and a regular one.
+- A free-trial subscription that was never approved (APPROVAL_PENDING) or was cancelled before the onApprove request is rejected, so no member is created.
+- Other statuses (SUSPENDED, EXPIRED, APPROVED, none) and a cancelled regular subscription are rejected.
+
 **Protected comments and excerpts** (test-protected-comments-excerpts.php, from the 4.9.x information disclosure reports)
 - A visitor doesn't see the comment text of a protected post through `get_comment_text()`, the comments feed (`comment_text_rss()`) or the comment excerpt (Latest Comments block).
 - A visitor doesn't see the manual excerpt of a protected post through `get_the_excerpt()` or the REST API (`excerpt.rendered`).
@@ -138,7 +143,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 
 Payments
 - PayPal Standard subscriptions: a new buyer's signup and the paid registration link, renewal payments, a paid trial (also with a translated agreement status), partial refunds, eot. The signup, first payment, refund and cancel fixtures are in [fixtures/paypal-ipn/](fixtures/paypal-ipn/); the others need captured IPNs.
-- PayPal PPCP: the checkout (onApprove), the webhooks, refunds (with faked PayPal API answers).
+- PayPal PPCP: the rest of the checkout (onApprove creating the member; the subscription validation is covered), the webhooks, refunds (with faked PayPal API answers).
 - Stripe: the checkout session and the return to the site after the first payment; partial refunds over the webhook.
 - Braintree.
 - The checkout's swpm_id custom value comes from the browser. An invalid value is ignored (covered). A valid ID of another member is accepted, by design (see [known-issues/checkout-member-id.md](../known-issues/checkout-member-id.md)), so it has no test.

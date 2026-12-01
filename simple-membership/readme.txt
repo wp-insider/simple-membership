@@ -198,6 +198,7 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 
 = WIP =
 - PayPal subscription checkout (new API): the membership is now created only when PayPal reports the subscription as active. A subscription that was never approved, or was cancelled before the checkout finished, no longer creates a member. This mattered for subscription buttons with a free trial.
+- The "WordPress Role After Expiry" option of a membership level no longer offers or applies a role with administrator permissions. Before, only the Administrator role was left out, so a custom role that can manage the site's settings or change user roles could still be chosen.
 
 = 4.9.2 =
 - Comments on protected posts are now also hidden in the comments feed and in the comment excerpt (for example, the Latest Comments block).

@@ -177,7 +177,7 @@ class SwpmMembershipLevel {
 
     /**
      * Builds the "WordPress Role After Expiry" level meta from the submitted level form.
-     * Only a valid, non-administrator role is saved. Anything else is saved as empty (no role change).
+     * Only a valid role without admin powers (see SwpmMemberUtils::get_roles_for_role_after_expiry()) is saved. Anything else is saved as empty (no role change).
      */
     private static function get_role_after_expiry_meta_from_request( $level_id ) {
         $role_after_expiry = isset( $_POST['role_after_expiry'] ) ? sanitize_text_field( wp_unslash( $_POST['role_after_expiry'] ) ) : '';

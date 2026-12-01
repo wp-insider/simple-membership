@@ -123,6 +123,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - The expiry role is applied and the level role restored; nothing changes for a level without the option.
 - An administrator is never changed; admin account status changes apply and restore the roles.
 - Activating a member that wasn't expired keeps its role.
+- A role with admin powers (administrator, or a custom role with manage_options or promote_users) is not offered or saved as the expiry role, and one saved before is never given to the user (from the 4.9.2 report). A custom role without admin powers still works.
 
 ## Security scripts ([security/](security/))
 

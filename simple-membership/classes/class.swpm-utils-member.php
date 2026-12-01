@@ -645,13 +645,19 @@ class SwpmMemberUtils {
 
 	/**
 	 * Returns the WP roles that can be selected for the "WordPress Role After Expiry" option of a membership level.
-	 * The administrator role is never offered.
+	 * A role with admin powers (see is_admin_capable_role(): the administrator role, or a custom role that can manage the
+	 * site's options or change user roles) is never offered, to anyone. Saving and applying the option both check this
+	 * list, so such a role is never saved, and one saved before is never given to a user.
 	 *
 	 * @return array Role key => role name.
 	 */
 	public static function get_roles_for_role_after_expiry() {
 		$roles = wp_roles()->get_names();
-		unset( $roles['administrator'] );
+		foreach ( array_keys( $roles ) as $role_key ) {
+			if ( self::is_admin_capable_role( $role_key ) ) {
+				unset( $roles[ $role_key ] );
+			}
+		}
 		return $roles;
 	}
 

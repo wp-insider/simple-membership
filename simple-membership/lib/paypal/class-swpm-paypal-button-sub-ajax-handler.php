@@ -416,6 +416,16 @@ class SWPM_PayPal_Button_Sub_Ajax_Hander {
 				return $validation_error_msg;
 			}
 
+			/*** Guard: Only an active subscription can create or renew a membership. A subscription that was never approved (APPROVAL_PENDING),
+			 * or was cancelled, suspended or expired before this request was sent, is rejected. A free trial has no payment to check,
+			 * so the status is the only proof that the buyer has a live subscription. ***/
+			$subscription_status = isset( $sub_details->status ) ? strtoupper( (string) $sub_details->status ) : '';
+			if ( $subscription_status !== 'ACTIVE' ) {
+				$validation_error_msg = 'Validation Error! The PayPal subscription is not active. Subscription ID: ' . $subscription_id . ', Status: ' . sanitize_text_field( $subscription_status );
+				SwpmLog::log_simple_debug( $validation_error_msg, false );
+				return $validation_error_msg;
+			}
+
 			/*** Guard: Verify the subscriber email from PayPal API matches the email submitted in the request (prevent email spoofing in replayed requests). ***/
 			$api_subscriber = isset($sub_details->subscriber) ? $sub_details->subscriber : null;
 			if ( is_object($api_subscriber) ) {

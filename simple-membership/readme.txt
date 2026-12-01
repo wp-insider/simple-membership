@@ -196,6 +196,9 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 
 == Changelog ==
 
+= WIP =
+- PayPal subscription checkout (new API): the membership is now created only when PayPal reports the subscription as active. A subscription that was never approved, or was cancelled before the checkout finished, no longer creates a member. This mattered for subscription buttons with a free trial.
+
 = 4.9.2 =
 - Comments on protected posts are now also hidden in the comments feed and in the comment excerpt (for example, the Latest Comments block).
 - The manual excerpt of a protected post is now hidden from users without access (REST API, RSS/Atom feeds, the Post Excerpt block). Excerpts made automatically from the post content were already protected.

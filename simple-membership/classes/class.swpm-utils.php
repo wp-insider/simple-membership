@@ -817,15 +817,16 @@ abstract class SwpmUtils {
 
 	/**
 	 * The places the visitor's IP address can be read from (the "Visitor IP Address Source" setting).
-	 * The key is the $_SERVER key. REMOTE_ADDR (the address that connected to the server) is the default: the visitor
-	 * can't fake it. The headers can be sent by anyone, so they are only correct when the site is behind a proxy
-	 * (a CDN like Cloudflare, or a load balancer) that sets them.
+	 * 'auto' (the default) is explained in get_user_ip_address(). The other keys are $_SERVER keys. REMOTE_ADDR is the
+	 * address that connected to the server: the visitor can't fake it. The headers can be sent by anyone, so they are
+	 * only correct when the site is behind a proxy (a CDN like Cloudflare, or a load balancer) that sets them.
 	 *
-	 * @return array $_SERVER key => label.
+	 * @return array Option key => label.
 	 */
 	public static function get_ip_address_source_options() {
 		return array(
-			'REMOTE_ADDR'           => __( 'Direct connection (REMOTE_ADDR) - recommended', 'simple-membership' ),
+			'auto'                  => __( 'Automatic - recommended (detects Cloudflare and the site\'s own load balancer)', 'simple-membership' ),
+			'REMOTE_ADDR'           => __( 'Direct connection only (REMOTE_ADDR)', 'simple-membership' ),
 			'HTTP_X_FORWARDED_FOR'  => __( 'X-Forwarded-For header (site behind a proxy or load balancer)', 'simple-membership' ),
 			'HTTP_CF_CONNECTING_IP' => __( 'CF-Connecting-IP header (site behind Cloudflare)', 'simple-membership' ),
 			'HTTP_X_REAL_IP'        => __( 'X-Real-IP header (site behind a proxy, for example Nginx)', 'simple-membership' ),
@@ -834,29 +835,56 @@ abstract class SwpmUtils {
 
 	/**
 	 * Returns the visitor's IP address (used by the failed login attempt limit, the event log and the payment buttons).
-	 * It comes from REMOTE_ADDR, unless the site owner chose a proxy header in the "Visitor IP Address Source" setting.
-	 * Only a valid IP address is returned. If the chosen header is missing or not a valid IP address, REMOTE_ADDR is used.
-	 * Before 4.9.2 (included) the Client-IP and X-Forwarded-For headers were always used first, so a visitor could send any address
-	 * (example: a new one on every login attempt, to avoid the failed login attempt limit).
+	 * Only a valid IP address is returned.
+	 *
+	 * With the default "Automatic" setting, a header is only trusted when the request really came through a proxy:
+	 * - REMOTE_ADDR is a Cloudflare address: the CF-Connecting-IP header (only Cloudflare can connect from its addresses).
+	 * - REMOTE_ADDR is a private or local address (the site's own load balancer or reverse proxy): the last X-Forwarded-For address.
+	 * - Otherwise: REMOTE_ADDR, and the headers are ignored.
+	 * With a header chosen in the setting, that header is used. If the header is missing or not a valid IP address, REMOTE_ADDR is used.
+	 *
+	 * Before 4.9.2 (included) the Client-IP and X-Forwarded-For headers were always used first, so a visitor could send any
+	 * address (example: a new one on every login attempt, to avoid the failed login attempt limit).
 	 *
 	 * @return string The IP address, or an empty string if none is known (example: WP-CLI).
 	 */
 	public static function get_user_ip_address() {
-		$user_ip = isset( $_SERVER['REMOTE_ADDR'] ) ? self::get_valid_ip_address( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$remote_addr = isset( $_SERVER['REMOTE_ADDR'] ) ? self::get_valid_ip_address( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 
-		$source = SwpmSettings::get_instance()->get_value( 'ip-address-source', 'REMOTE_ADDR' );
-		if ( 'REMOTE_ADDR' !== $source && array_key_exists( $source, self::get_ip_address_source_options() ) && ! empty( $_SERVER[ $source ] ) ) {
-			$header_value = (string) wp_unslash( $_SERVER[ $source ] );
-			//X-Forwarded-For can be a list ("client, proxy1, proxy2"). The site's own proxy adds the address it received the
-			//request from at the end. Anything before it was sent by the visitor (or earlier proxies), so only the last one is used.
-			$header_values = explode( ',', $header_value );
-			$header_ip     = self::get_valid_ip_address( end( $header_values ) );
-			if ( '' !== $header_ip ) {
-				$user_ip = $header_ip;
-			}
+		$source = SwpmSettings::get_instance()->get_value( 'ip-address-source', 'auto' );
+		if ( ! array_key_exists( $source, self::get_ip_address_source_options() ) ) {
+			$source = 'auto';
 		}
 
+		$header_ip = '';
+		if ( 'auto' === $source ) {
+			if ( '' !== $remote_addr && self::is_cloudflare_ip_address( $remote_addr ) ) {
+				$header_ip = self::get_ip_address_from_server_header( 'HTTP_CF_CONNECTING_IP' );
+			} elseif ( '' !== $remote_addr && self::is_private_ip_address( $remote_addr ) ) {
+				$header_ip = self::get_ip_address_from_server_header( 'HTTP_X_FORWARDED_FOR' );
+			}
+		} elseif ( 'REMOTE_ADDR' !== $source ) {
+			$header_ip = self::get_ip_address_from_server_header( $source );
+		}
+
+		$user_ip = '' !== $header_ip ? $header_ip : $remote_addr;
 		return apply_filters( 'swpm_get_user_ip_address', $user_ip );
+	}
+
+	/**
+	 * Returns the IP address from a request header ($_SERVER key), or an empty string if it is missing or not a valid IP address.
+	 * X-Forwarded-For can be a list ("client, proxy1, proxy2"). The site's own proxy adds the address it received the
+	 * request from at the end. Anything before it was sent by the visitor (or earlier proxies), so only the last one is used.
+	 *
+	 * @param string $server_key Example: 'HTTP_X_FORWARDED_FOR'.
+	 * @return string
+	 */
+	private static function get_ip_address_from_server_header( $server_key ) {
+		if ( empty( $_SERVER[ $server_key ] ) ) {
+			return '';
+		}
+		$values = explode( ',', (string) wp_unslash( $_SERVER[ $server_key ] ) );
+		return self::get_valid_ip_address( end( $values ) );
 	}
 
 	/**
@@ -868,6 +896,90 @@ abstract class SwpmUtils {
 	public static function get_valid_ip_address( $value ) {
 		$value = trim( (string) $value );
 		return false !== filter_var( $value, FILTER_VALIDATE_IP ) ? $value : '';
+	}
+
+	/**
+	 * Cloudflare's published IP ranges (https://www.cloudflare.com/ips/, checked 2026-12-05).
+	 * Filter 'swpm_cloudflare_ip_ranges' can update the list without a plugin update.
+	 *
+	 * @return array CIDR ranges.
+	 */
+	public static function get_cloudflare_ip_ranges() {
+		$ranges = array(
+			//IPv4
+			'173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18',
+			'108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17',
+			'162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+			//IPv6
+			'2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32',
+			'2a06:98c0::/29', '2c0f:f248::/32',
+		);
+		return (array) apply_filters( 'swpm_cloudflare_ip_ranges', $ranges );
+	}
+
+	/**
+	 * True if the IP address is one of Cloudflare's addresses.
+	 *
+	 * @param string $ip A valid IP address.
+	 * @return bool
+	 */
+	public static function is_cloudflare_ip_address( $ip ) {
+		foreach ( self::get_cloudflare_ip_ranges() as $range ) {
+			if ( self::is_ip_address_in_range( $ip, $range ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * True if the IP address is a private or local address (a load balancer or reverse proxy in the site's own network).
+	 * A visitor from the internet can't connect from one of these addresses.
+	 *
+	 * @param string $ip A valid IP address.
+	 * @return bool
+	 */
+	public static function is_private_ip_address( $ip ) {
+		$ranges = array( '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '::1/128', 'fc00::/7' );
+		foreach ( $ranges as $range ) {
+			if ( self::is_ip_address_in_range( $ip, $range ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * True if the IP address is in the CIDR range (IPv4 or IPv6). Example: is_ip_address_in_range( '104.16.1.1', '104.16.0.0/13' ).
+	 *
+	 * @param string $ip    An IP address.
+	 * @param string $range A CIDR range.
+	 * @return bool
+	 */
+	public static function is_ip_address_in_range( $ip, $range ) {
+		$parts = explode( '/', (string) $range );
+		if ( 2 !== count( $parts ) || '' === self::get_valid_ip_address( $ip ) || '' === self::get_valid_ip_address( $parts[0] ) ) {
+			return false;
+		}
+		$ip_bytes    = inet_pton( trim( $ip ) );
+		$range_bytes = inet_pton( trim( $parts[0] ) );
+		if ( false === $ip_bytes || false === $range_bytes || strlen( $ip_bytes ) !== strlen( $range_bytes ) ) {
+			return false;//Not the same IP version.
+		}
+		$bits = (int) $parts[1];
+		if ( $bits < 0 || $bits > strlen( $ip_bytes ) * 8 ) {
+			return false;
+		}
+		$full_bytes = intdiv( $bits, 8 );
+		if ( $full_bytes > 0 && substr( $ip_bytes, 0, $full_bytes ) !== substr( $range_bytes, 0, $full_bytes ) ) {
+			return false;
+		}
+		$remaining_bits = $bits % 8;
+		if ( 0 === $remaining_bits ) {
+			return true;
+		}
+		$mask = ( 0xFF << ( 8 - $remaining_bits ) ) & 0xFF;
+		return ( ord( $ip_bytes[ $full_bytes ] ) & $mask ) === ( ord( $range_bytes[ $full_bytes ] ) & $mask );
 	}
 
 	public static function is_first_click_free( &$content ) {

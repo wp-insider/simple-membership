@@ -78,8 +78,9 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - The thank you page doesn't show a paid registration link based on the IP address.
 
 **Visitor IP address and the failed login attempt limit** (test-ip-address.php, from the terminalstate follow-up, 2026-12)
-- By default the IP comes from REMOTE_ADDR: the Client-IP and X-Forwarded-For headers are ignored, and an unknown setting value also uses REMOTE_ADDR.
-- With the "Visitor IP Address Source" setting: X-Forwarded-For uses the last address (the one the proxy added), CF-Connecting-IP and X-Real-IP work; a missing header or a value that isn't an IP address uses REMOTE_ADDR. An invalid or missing REMOTE_ADDR gives an empty string. The `swpm_get_user_ip_address` filter still applies.
+- Default ("Automatic", also for an unknown setting value): a visitor connecting directly gets REMOTE_ADDR, and the Client-IP, X-Forwarded-For and CF-Connecting-IP headers are ignored. Through Cloudflare (REMOTE_ADDR in Cloudflare's ranges, IPv4 and IPv6) CF-Connecting-IP is used; through a private or local address (the site's own load balancer) the last X-Forwarded-For address is used; a missing or invalid header falls back to REMOTE_ADDR. The `swpm_cloudflare_ip_ranges` filter changes the ranges.
+- "Direct connection only" ignores the headers even from Cloudflare. A chosen header: X-Forwarded-For uses the last address (the one the proxy added), CF-Connecting-IP and X-Real-IP work; a missing header or a value that isn't an IP address uses REMOTE_ADDR. An invalid or missing REMOTE_ADDR gives an empty string. The `swpm_get_user_ip_address` filter still applies.
+- The IP range matching: the edges of an IPv4 and an IPv6 range, different IP versions and bad values; private address detection.
 - A visitor who sends a new forwarded address on each attempt is still locked out; sending another visitor's address doesn't lock that visitor out.
 
 **PayPal PPCP subscription checkout validation** (test-ppcp-subscription-validation.php; the PayPal API answers are real sandbox answers in [fixtures/paypal-ppcp/](../fixtures/paypal-ppcp/), from the two 2026-12 reports)

@@ -3,7 +3,8 @@
  * The visitor's IP address (SwpmUtils::get_user_ip_address()) and the failed login attempt limit that counts per IP.
  * From the terminalstate follow-up (2026-12): the Client-IP and X-Forwarded-For headers were always trusted, so a visitor
  * could avoid the limit with a new address on every attempt, or lock another visitor out by sending their address.
- * Now REMOTE_ADDR is used, unless the site owner picks a proxy header in the "Visitor IP Address Source" setting.
+ * Now REMOTE_ADDR is used. The default "Automatic" setting only trusts a header when REMOTE_ADDR is Cloudflare
+ * (CF-Connecting-IP) or a private address (the site's own load balancer: X-Forwarded-For). The site owner can also pick a header.
  */
 class Test_IP_Address extends WP_UnitTestCase {
 
@@ -23,7 +24,7 @@ class Test_IP_Address extends WP_UnitTestCase {
 		foreach ( self::SETTING_KEYS as $key ) {
 			$this->saved_settings[ $key ] = $settings->get_value( $key, null );
 		}
-		$settings->set_value( 'ip-address-source', 'REMOTE_ADDR' );
+		$settings->set_value( 'ip-address-source', null );//Not saved yet: the default (Automatic), as after an upgrade.
 		$settings->set_value( 'max-failed-login-attempts', 3 );
 		$settings->set_value( 'failed-login-attempt-lockdown-time', 3 );
 	}
@@ -41,6 +42,7 @@ class Test_IP_Address extends WP_UnitTestCase {
 			$settings->set_value( $key, $value );
 		}
 		remove_all_filters( 'swpm_get_user_ip_address' );
+		remove_all_filters( 'swpm_cloudflare_ip_ranges' );
 		parent::tear_down();
 	}
 
@@ -65,6 +67,81 @@ class Test_IP_Address extends WP_UnitTestCase {
 		$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.2';
 
 		$this->assertSame( '192.0.2.10', SwpmUtils::get_user_ip_address() );
+	}
+
+	public function test_automatic_behind_cloudflare_uses_cf_connecting_ip() {
+		$_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.7';
+
+		$_SERVER['REMOTE_ADDR'] = '172.64.10.20';//Cloudflare IPv4 (172.64.0.0/13).
+		$this->assertSame( '198.51.100.7', SwpmUtils::get_user_ip_address() );
+
+		$_SERVER['REMOTE_ADDR'] = '2606:4700:10::6816:1';//Cloudflare IPv6 (2606:4700::/32).
+		$this->assertSame( '198.51.100.7', SwpmUtils::get_user_ip_address() );
+
+		$this->use_source( 'auto' );//Saved as Automatic: same result.
+		$this->assertSame( '198.51.100.7', SwpmUtils::get_user_ip_address() );
+	}
+
+	public function test_automatic_ignores_a_cloudflare_header_not_sent_by_cloudflare() {
+		//A visitor connecting directly sends a fake CF-Connecting-IP header.
+		$_SERVER['REMOTE_ADDR']           = '192.0.2.10';
+		$_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.7';
+
+		$this->assertSame( '192.0.2.10', SwpmUtils::get_user_ip_address() );
+	}
+
+	public function test_automatic_behind_cloudflare_without_a_valid_header_uses_remote_addr() {
+		$_SERVER['REMOTE_ADDR'] = '104.16.0.1';
+		$this->assertSame( '104.16.0.1', SwpmUtils::get_user_ip_address(), 'Missing header.' );
+
+		$_SERVER['HTTP_CF_CONNECTING_IP'] = 'not-an-ip';
+		$this->assertSame( '104.16.0.1', SwpmUtils::get_user_ip_address(), 'Not an IP address.' );
+	}
+
+	public function test_automatic_behind_a_private_load_balancer_uses_x_forwarded_for() {
+		$_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.66, 198.51.100.8';//The last address is the one the load balancer added.
+		foreach ( array( '10.0.0.5', '172.16.4.1', '192.168.1.2', '127.0.0.1', '::1', 'fd00::5' ) as $proxy ) {
+			$_SERVER['REMOTE_ADDR'] = $proxy;
+			$this->assertSame( '198.51.100.8', SwpmUtils::get_user_ip_address(), 'Proxy address ' . $proxy );
+		}
+	}
+
+	public function test_direct_connection_only_ignores_the_headers_even_from_cloudflare() {
+		$this->use_source( 'REMOTE_ADDR' );
+		$_SERVER['REMOTE_ADDR']           = '172.64.10.20';
+		$_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.7';
+		$_SERVER['HTTP_X_FORWARDED_FOR']  = '198.51.100.8';
+
+		$this->assertSame( '172.64.10.20', SwpmUtils::get_user_ip_address() );
+	}
+
+	public function test_ip_range_matching() {
+		//Edges of 104.24.0.0/14 (104.24.0.0 - 104.27.255.255).
+		$this->assertTrue( SwpmUtils::is_ip_address_in_range( '104.24.0.0', '104.24.0.0/14' ) );
+		$this->assertTrue( SwpmUtils::is_ip_address_in_range( '104.27.255.255', '104.24.0.0/14' ) );
+		$this->assertFalse( SwpmUtils::is_ip_address_in_range( '104.28.0.0', '104.24.0.0/14' ) );
+		$this->assertFalse( SwpmUtils::is_ip_address_in_range( '104.23.255.255', '104.24.0.0/14' ) );
+		//Edges of 2a06:98c0::/29 (2a06:98c0:: - 2a06:98c7:ffff:...).
+		$this->assertTrue( SwpmUtils::is_ip_address_in_range( '2a06:98c7:ffff::1', '2a06:98c0::/29' ) );
+		$this->assertFalse( SwpmUtils::is_ip_address_in_range( '2a06:98c8::1', '2a06:98c0::/29' ) );
+		//Different IP versions and bad values never match.
+		$this->assertFalse( SwpmUtils::is_ip_address_in_range( '104.24.0.1', '2a06:98c0::/29' ) );
+		$this->assertFalse( SwpmUtils::is_ip_address_in_range( 'not-an-ip', '104.24.0.0/14' ) );
+		$this->assertFalse( SwpmUtils::is_ip_address_in_range( '104.24.0.1', 'bad-range' ) );
+		//Not private: public and documentation addresses.
+		$this->assertFalse( SwpmUtils::is_private_ip_address( '172.32.0.1' ) );
+		$this->assertFalse( SwpmUtils::is_private_ip_address( '192.0.2.10' ) );
+	}
+
+	public function test_the_cloudflare_ranges_can_be_changed_with_a_filter() {
+		add_filter( 'swpm_cloudflare_ip_ranges', function () {
+			return array( '192.0.2.0/24' );
+		} );
+		$_SERVER['REMOTE_ADDR']           = '192.0.2.10';
+		$_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.7';
+
+		$this->assertSame( '198.51.100.7', SwpmUtils::get_user_ip_address() );
+		remove_all_filters( 'swpm_cloudflare_ip_ranges' );
 	}
 
 	public function test_an_unknown_setting_value_uses_remote_addr() {

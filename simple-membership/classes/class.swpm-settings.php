@@ -1225,7 +1225,7 @@ class SwpmSettings {
 			array(
 				'item'    => 'ip-address-source',
 				'options' => SwpmUtils::get_ip_address_source_options(),
-				'default' => 'REMOTE_ADDR',
+				'default' => 'auto',
 				'message' => $this->get_ip_address_source_description(),
 			)
 		);
@@ -1236,9 +1236,13 @@ class SwpmSettings {
 	 * request, so the site owner can tell which source has their own IP address.
 	 */
 	private function get_ip_address_source_description() {
-		$msg  = __( 'Where the plugin reads the visitor\'s IP address from. It is used by the failed login attempt limit and the event log. Keep the recommended option unless your site is behind a proxy, a CDN (for example, Cloudflare) or a load balancer. In that case, REMOTE_ADDR below shows the proxy\'s address instead of yours (and all visitors would share it). Pick the header that shows your own IP address. A header can be sent by anyone, so only pick one that your proxy sets.', 'simple-membership' );
+		$msg  = __( 'Where the plugin reads the visitor\'s IP address from. It is used by the failed login attempt limit and the event log. "Automatic" works for most sites, including sites behind Cloudflare or their own load balancer. If your site is behind another proxy or CDN, the address the plugin uses below is the proxy\'s address instead of yours (and all visitors would share it): pick the header that shows your own IP address. A header can be sent by anyone, so only pick one that your proxy sets.', 'simple-membership' );
+		$msg .= '<br /><strong>' . esc_html( __( 'The IP address the plugin uses for your current visit:', 'simple-membership' ) . ' ' . SwpmUtils::get_user_ip_address() ) . '</strong>';
 		$msg .= '<br />' . __( 'Values for your current visit:', 'simple-membership' );
 		foreach ( array_keys( SwpmUtils::get_ip_address_source_options() ) as $server_key ) {
+			if ( 'auto' === $server_key ) {
+				continue;
+			}
 			$value = isset( $_SERVER[ $server_key ] ) ? sanitize_text_field( wp_unslash( $_SERVER[ $server_key ] ) ) : __( '(not set)', 'simple-membership' );
 			$msg  .= '<br />' . esc_html( $server_key . ': ' . $value );
 		}
@@ -1833,7 +1837,7 @@ class SwpmSettings {
 		$output['max-failed-login-attempts'] = isset( $input['max-failed-login-attempts'] ) && !empty($input['max-failed-login-attempts']) ? esc_attr( $input['max-failed-login-attempts'] ) : '';
 		$output['failed-login-attempt-lockdown-time'] = isset( $input['failed-login-attempt-lockdown-time'] ) && !empty($input['failed-login-attempt-lockdown-time']) ? esc_attr( $input['failed-login-attempt-lockdown-time'] ) : '';
 		$ip_address_source = isset( $input['ip-address-source'] ) ? sanitize_text_field( $input['ip-address-source'] ) : '';
-		$output['ip-address-source'] = array_key_exists( $ip_address_source, SwpmUtils::get_ip_address_source_options() ) ? $ip_address_source : 'REMOTE_ADDR';
+		$output['ip-address-source'] = array_key_exists( $ip_address_source, SwpmUtils::get_ip_address_source_options() ) ? $ip_address_source : 'auto';
 
 		return $output;
 	}

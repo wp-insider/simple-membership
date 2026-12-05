@@ -77,6 +77,11 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - The main shortcodes are registered, the login form renders for a visitor, the registration form shortcode runs.
 - The thank you page doesn't show a paid registration link based on the IP address.
 
+**Visitor IP address and the failed login attempt limit** (test-ip-address.php, from the terminalstate follow-up, 2026-12)
+- By default the IP comes from REMOTE_ADDR: the Client-IP and X-Forwarded-For headers are ignored, and an unknown setting value also uses REMOTE_ADDR.
+- With the "Visitor IP Address Source" setting: X-Forwarded-For uses the last address (the one the proxy added), CF-Connecting-IP and X-Real-IP work; a missing header or a value that isn't an IP address uses REMOTE_ADDR. An invalid or missing REMOTE_ADDR gives an empty string. The `swpm_get_user_ip_address` filter still applies.
+- A visitor who sends a new forwarded address on each attempt is still locked out; sending another visitor's address doesn't lock that visitor out.
+
 **PayPal PPCP subscription checkout validation** (test-ppcp-subscription-validation.php; the PayPal API answers are real sandbox answers in [fixtures/paypal-ppcp/](../fixtures/paypal-ppcp/), from the two 2026-12 reports)
 - An approved (ACTIVE) subscription is accepted: a free trial (the trial info is saved, trial amount 0) and a regular one.
 - A free-trial subscription that was never approved (APPROVAL_PENDING) or was cancelled before the onApprove request is rejected, so no member is created.
@@ -152,7 +157,7 @@ Payments
 Members and access
 - Registration with the default registration page and the "Enable Free Membership" setting; registration with email activation, and the emails it sends.
 - Form Builder add-on registration forms (the add-on is in another repository, without these tests).
-- Login and logout, the login lockout, the IP address detection (step 4c).
+- Login and logout through the login forms (the failed login attempt limit and the IP address detection are covered by test-ip-address.php).
 - Password reset (link and generated password, the {password} merge tag).
 - Content protection: posts, pages, categories, comments (only the visitor checks for comments and excerpts are covered), the more tag, partial protection.
 - A logged-in member with the right level sees the comments and manual excerpts of a protected post.

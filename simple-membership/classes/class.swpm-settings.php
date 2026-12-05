@@ -1216,6 +1216,33 @@ class SwpmSettings {
 				'item' => 'failed-login-attempt-lockdown-time',
 			)
 		);
+		add_settings_field(
+			'ip-address-source',
+			__( 'Visitor IP Address Source', 'simple-membership' ),
+			array( $this, 'selectbox_callback' ),
+			'simple_wp_membership_settings',
+			'failed-login-attempt-limit',
+			array(
+				'item'    => 'ip-address-source',
+				'options' => SwpmUtils::get_ip_address_source_options(),
+				'default' => 'REMOTE_ADDR',
+				'message' => $this->get_ip_address_source_description(),
+			)
+		);
+	}
+
+	/**
+	 * The description of the "Visitor IP Address Source" setting, with the values this server sees for the current
+	 * request, so the site owner can tell which source has their own IP address.
+	 */
+	private function get_ip_address_source_description() {
+		$msg  = __( 'Where the plugin reads the visitor\'s IP address from. It is used by the failed login attempt limit and the event log. Keep the recommended option unless your site is behind a proxy, a CDN (for example, Cloudflare) or a load balancer. In that case, REMOTE_ADDR below shows the proxy\'s address instead of yours (and all visitors would share it). Pick the header that shows your own IP address. A header can be sent by anyone, so only pick one that your proxy sets.', 'simple-membership' );
+		$msg .= '<br />' . __( 'Values for your current visit:', 'simple-membership' );
+		foreach ( array_keys( SwpmUtils::get_ip_address_source_options() ) as $server_key ) {
+			$value = isset( $_SERVER[ $server_key ] ) ? sanitize_text_field( wp_unslash( $_SERVER[ $server_key ] ) ) : __( '(not set)', 'simple-membership' );
+			$msg  .= '<br />' . esc_html( $server_key . ': ' . $value );
+		}
+		return $msg;
 	}
 
 
@@ -1805,6 +1832,8 @@ class SwpmSettings {
 		$output['enable-failed-login-attempt-limiter'] = isset( $input['enable-failed-login-attempt-limiter'] ) && !empty($input['enable-failed-login-attempt-limiter']) ? esc_attr( $input['enable-failed-login-attempt-limiter'] ) : '';
 		$output['max-failed-login-attempts'] = isset( $input['max-failed-login-attempts'] ) && !empty($input['max-failed-login-attempts']) ? esc_attr( $input['max-failed-login-attempts'] ) : '';
 		$output['failed-login-attempt-lockdown-time'] = isset( $input['failed-login-attempt-lockdown-time'] ) && !empty($input['failed-login-attempt-lockdown-time']) ? esc_attr( $input['failed-login-attempt-lockdown-time'] ) : '';
+		$ip_address_source = isset( $input['ip-address-source'] ) ? sanitize_text_field( $input['ip-address-source'] ) : '';
+		$output['ip-address-source'] = array_key_exists( $ip_address_source, SwpmUtils::get_ip_address_source_options() ) ? $ip_address_source : 'REMOTE_ADDR';
 
 		return $output;
 	}

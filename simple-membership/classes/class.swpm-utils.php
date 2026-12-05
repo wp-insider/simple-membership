@@ -815,26 +815,59 @@ abstract class SwpmUtils {
                 return $text;
         }
 
+	/**
+	 * The places the visitor's IP address can be read from (the "Visitor IP Address Source" setting).
+	 * The key is the $_SERVER key. REMOTE_ADDR (the address that connected to the server) is the default: the visitor
+	 * can't fake it. The headers can be sent by anyone, so they are only correct when the site is behind a proxy
+	 * (a CDN like Cloudflare, or a load balancer) that sets them.
+	 *
+	 * @return array $_SERVER key => label.
+	 */
+	public static function get_ip_address_source_options() {
+		return array(
+			'REMOTE_ADDR'           => __( 'Direct connection (REMOTE_ADDR) - recommended', 'simple-membership' ),
+			'HTTP_X_FORWARDED_FOR'  => __( 'X-Forwarded-For header (site behind a proxy or load balancer)', 'simple-membership' ),
+			'HTTP_CF_CONNECTING_IP' => __( 'CF-Connecting-IP header (site behind Cloudflare)', 'simple-membership' ),
+			'HTTP_X_REAL_IP'        => __( 'X-Real-IP header (site behind a proxy, for example Nginx)', 'simple-membership' ),
+		);
+	}
+
+	/**
+	 * Returns the visitor's IP address (used by the failed login attempt limit, the event log and the payment buttons).
+	 * It comes from REMOTE_ADDR, unless the site owner chose a proxy header in the "Visitor IP Address Source" setting.
+	 * Only a valid IP address is returned. If the chosen header is missing or not a valid IP address, REMOTE_ADDR is used.
+	 * Before 4.9.2 (included) the Client-IP and X-Forwarded-For headers were always used first, so a visitor could send any address
+	 * (example: a new one on every login attempt, to avoid the failed login attempt limit).
+	 *
+	 * @return string The IP address, or an empty string if none is known (example: WP-CLI).
+	 */
 	public static function get_user_ip_address() {
-		$user_ip = '';
+		$user_ip = isset( $_SERVER['REMOTE_ADDR'] ) ? self::get_valid_ip_address( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 
-		if (isset($_SERVER['HTTP_CLIENT_IP']) && !empty($_SERVER['HTTP_CLIENT_IP'])) {
-			$user_ip = $_SERVER['HTTP_CLIENT_IP'];
-		} else if ( isset( $_SERVER['HTTP_X_FORWARDED_FOR'] ) && ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-			$user_ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-		} else {
-			$user_ip = $_SERVER['REMOTE_ADDR'];
+		$source = SwpmSettings::get_instance()->get_value( 'ip-address-source', 'REMOTE_ADDR' );
+		if ( 'REMOTE_ADDR' !== $source && array_key_exists( $source, self::get_ip_address_source_options() ) && ! empty( $_SERVER[ $source ] ) ) {
+			$header_value = (string) wp_unslash( $_SERVER[ $source ] );
+			//X-Forwarded-For can be a list ("client, proxy1, proxy2"). The site's own proxy adds the address it received the
+			//request from at the end. Anything before it was sent by the visitor (or earlier proxies), so only the last one is used.
+			$header_values = explode( ',', $header_value );
+			$header_ip     = self::get_valid_ip_address( end( $header_values ) );
+			if ( '' !== $header_ip ) {
+				$user_ip = $header_ip;
+			}
 		}
-
-		if ( strstr( $user_ip, ',' ) ) {
-			// Return first IP if X-Forwarded-For contains multiple IPs.
-			$ip_values = explode( ',', $user_ip );
-			$user_ip   = $ip_values['0'];
-		}
-
-		$user_ip = sanitize_text_field( $user_ip );
 
 		return apply_filters( 'swpm_get_user_ip_address', $user_ip );
+	}
+
+	/**
+	 * Returns the value if it is a valid IPv4 or IPv6 address, or an empty string.
+	 *
+	 * @param string $value The value to check.
+	 * @return string
+	 */
+	public static function get_valid_ip_address( $value ) {
+		$value = trim( (string) $value );
+		return false !== filter_var( $value, FILTER_VALIDATE_IP ) ? $value : '';
 	}
 
 	public static function is_first_click_free( &$content ) {

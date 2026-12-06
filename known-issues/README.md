@@ -7,6 +7,7 @@ Only raise one again if a change makes it worse than described in its file (for 
 | Issue | Area | Decided |
 |---|---|---|
 | [The member ID in the checkout's custom field is not tied to the logged-in member](checkout-member-id.md) | Payments (all gateways) | 2026-11-23 |
+| [Automatic IP detection trusts X-Forwarded-For from any private address](automatic-ip-private-proxy.md) | Visitor IP / failed login limit | 2026-12-06 |
 
 ## Adding an issue
 

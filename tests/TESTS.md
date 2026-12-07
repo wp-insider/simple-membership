@@ -83,6 +83,11 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - The IP range matching: the edges of an IPv4 and an IPv6 range, different IP versions and bad values; private address detection.
 - A visitor who sends a new forwarded address on each attempt is still locked out; sending another visitor's address doesn't lock that visitor out.
 
+**Failed login attempt limit: the lockout period** (test-login-limit-lockout.php)
+- During the lockout a correct password is refused with the lockout message, on the WordPress login (`authenticate` filter) and on the plugin's member login; the failed attempts are not cleared.
+- A wrong password during the lockout gets the lockout message too.
+- A correct password before the limit, or after the lockout period, logs in and clears the failed attempts. Another visitor isn't locked out; nothing is locked out when the limiter is off.
+
 **PayPal PPCP subscription checkout validation** (test-ppcp-subscription-validation.php; the PayPal API answers are real sandbox answers in [fixtures/paypal-ppcp/](../fixtures/paypal-ppcp/), from the two 2026-12 reports)
 - An approved (ACTIVE) subscription is accepted: a free trial (the trial info is saved, trial amount 0) and a regular one.
 - A free-trial subscription that was never approved (APPROVAL_PENDING) or was cancelled before the onApprove request is rejected, so no member is created.
@@ -158,7 +163,7 @@ Payments
 Members and access
 - Registration with the default registration page and the "Enable Free Membership" setting; registration with email activation, and the emails it sends.
 - Form Builder add-on registration forms (the add-on is in another repository, without these tests).
-- Login and logout through the login forms (the failed login attempt limit and the IP address detection are covered by test-ip-address.php).
+- Login and logout through the login forms (the failed login attempt limit and the IP address detection are covered by test-ip-address.php and test-login-limit-lockout.php).
 - Password reset (link and generated password, the {password} merge tag).
 - Content protection: posts, pages, categories, comments (only the visitor checks for comments and excerpts are covered), the more tag, partial protection.
 - A logged-in member with the right level sees the comments and manual excerpts of a protected post.

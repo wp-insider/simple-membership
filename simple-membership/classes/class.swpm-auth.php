@@ -141,6 +141,16 @@ class SwpmAuth {
 				}
 			}
 
+			//The failed login attempt limit: while this visitor is locked out, refuse every login, also one with the correct password.
+			//This covers the plugin's login form and the member login that runs from wp-login.php (the wp_authenticate action).
+			$lockout_error = SwpmLimitFailedLoginAttempts::get_lockout_error_for_current_visitor();
+			if ( is_wp_error( $lockout_error ) ) {
+				$this->isLoggedIn    = false;
+				$this->userData      = null;
+				$this->lastStatusMsg = '<span class="swpm-login-error-msg swpm-red-error-text">' . esc_html( $lockout_error->get_error_message() ) . '</span>';
+				return false;
+			}
+
 			if ( is_email( $swpm_user_name ) ) {//User is trying to log-in using an email address
 				$email = sanitize_email( $swpm_user_name );
 				

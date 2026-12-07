@@ -96,7 +96,9 @@ class Test_Login_Limit_Lockout extends WP_UnitTestCase {
 	/** The plugin's member login (SwpmAuth::authenticate() with a username and password). Returns its result. */
 	private function member_login( $user_name, $password ) {
 		$method = new ReflectionMethod( 'SwpmAuth', 'authenticate' );
-		$method->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );//Needed before PHP 8.1 (deprecated in PHP 8.5).
+		}
 		return $method->invoke( SwpmAuth::get_instance(), $user_name, $password );
 	}
 

@@ -132,6 +132,13 @@ class swpm_paypal_ipn_handler { // phpcs:ignore
 			// Code to handle the signup IPN for subscription
 			$subsc_ref = $customvariables['subsc_ref'];
 
+			//The subscription terms must match the button. The subscribe form is plain HTML, so the buyer can change them.
+			$terms_error = $this->get_subscription_signup_terms_error( $button_id );
+			if ( '' !== $terms_error ) {
+				$this->debug_log( $terms_error . ' This subscription signup will not be processed.', false );
+				return false;
+			}
+
 			if ( ! empty( $subsc_ref ) ) {
 				$this->debug_log( 'Found a membership level ID. Creating member account...', true );
 				$swpm_id = isset($customvariables['swpm_id']) ? SwpmMemberUtils::get_valid_member_id($customvariables['swpm_id']) : '';
@@ -265,6 +272,15 @@ class swpm_paypal_ipn_handler { // phpcs:ignore
 					$this->debug_log( 'Error! Unexpected button type: ' . $button_type, false );
 					return false;
 				}
+
+				// Currency check: the amount is only meaningful in the button's currency (for example, 49 JPY is not 49 USD).
+				$expected_currency = (string) get_post_meta( $button_id, 'payment_currency', true );
+				if ( '' !== $expected_currency && strtoupper( (string) $cart_item_data_currency ) !== strtoupper( $expected_currency ) ) {
+					$this->debug_log( 'Expected currency: ' . $expected_currency, true );
+					$this->debug_log( 'Received currency: ' . $cart_item_data_currency, true );
+					$this->debug_log( 'Currency check failed. The payment is not in the currency of the button. This payment will not be processed.', false );
+					return false;
+				}
 			}
 
 			// *** Handle Membership Payment ***
@@ -317,6 +333,102 @@ class swpm_paypal_ipn_handler { // phpcs:ignore
 		do_action( 'swpm_payment_ipn_processed', $this->ipn_data );
 
 		return true;
+	}
+
+	/**
+	 * Compares the terms of a subscription signup (txn_type=subscr_signup) with the button: the currency, the regular amount,
+	 * the billing period, the number of payments and the trial. The subscribe form is plain HTML, so a buyer can change these
+	 * before PayPal gets the form (for example 0.01 a month, or a free trial added). The member is created at signup, before any
+	 * payment, so the signup itself must match the button.
+	 *
+	 * @return string An error message, or an empty string when the signup matches the button.
+	 */
+	private function get_subscription_signup_terms_error( $button_id ) {
+		$ipn = $this->ipn_data;
+		$regular_amount = isset( $ipn['mc_amount3'] ) ? $ipn['mc_amount3'] : ( isset( $ipn['amount3'] ) ? $ipn['amount3'] : '' );
+
+		// The same filter as the payment price check: an addon can do its own check (for example, for a discount).
+		$signup_item = array(
+			'item_number' => isset( $ipn['item_number'] ) ? $ipn['item_number'] : '',
+			'item_name'   => isset( $ipn['item_name'] ) ? $ipn['item_name'] : '',
+			'quantity'    => 1,
+			'mc_gross'    => $regular_amount,
+			'mc_currency' => isset( $ipn['mc_currency'] ) ? $ipn['mc_currency'] : '',
+			'txn_type'    => 'subscr_signup',
+		);
+		$msg = apply_filters( 'swpm_before_price_check_filter', '', $signup_item );
+		if ( 'price-check-override' === $msg ) {
+			$this->debug_log( 'Subscription terms check has been overridden by an addon/extension.', true );
+			return '';
+		}
+
+		if ( 'pp_subscription' !== get_post_meta( $button_id, 'button_type', true ) ) {
+			return 'Subscription terms check failed. The button is not a PayPal subscription button.';
+		}
+
+		// Currency.
+		$expected_currency = (string) get_post_meta( $button_id, 'payment_currency', true );
+		$currency = isset( $ipn['mc_currency'] ) ? (string) $ipn['mc_currency'] : '';
+		if ( '' !== $expected_currency && strtoupper( $currency ) !== strtoupper( $expected_currency ) ) {
+			return 'Subscription terms check failed. Currency expected: ' . $expected_currency . ', received: ' . $currency . '.';
+		}
+
+		// The regular amount.
+		$expected_amount = round( (float) get_post_meta( $button_id, 'billing_amount', true ), 2 );
+		if ( '' === (string) $regular_amount || round( (float) $regular_amount, 2 ) < $expected_amount ) {
+			return 'Subscription terms check failed. Amount expected: ' . $expected_amount . ', received: ' . $regular_amount . '.';
+		}
+
+		// The billing period (example: "1 M").
+		$expected_period = self::paypal_period_value( get_post_meta( $button_id, 'billing_cycle', true ), get_post_meta( $button_id, 'billing_cycle_term', true ) );
+		$period = self::paypal_period_value( isset( $ipn['period3'] ) ? $ipn['period3'] : '' );
+		if ( $period !== $expected_period ) {
+			return 'Subscription terms check failed. Billing period expected: ' . $expected_period . ', received: ' . $period . '.';
+		}
+
+		// The number of payments. The button sends it only for more than one payment (see paypal_button_shortcode_view.php).
+		$billing_cycle_count = (int) get_post_meta( $button_id, 'billing_cycle_count', true );
+		$expected_recur_times = $billing_cycle_count > 1 ? (string) $billing_cycle_count : '';
+		$recur_times = isset( $ipn['recur_times'] ) ? trim( (string) $ipn['recur_times'] ) : '';
+		if ( '0' === $recur_times ) {
+			$recur_times = '';
+		}
+		if ( $recur_times !== $expected_recur_times ) {
+			return 'Subscription terms check failed. Number of payments expected: ' . $expected_recur_times . ', received: ' . $recur_times . '.';
+		}
+
+		// The trial: none if the button has none; otherwise the same period and at least the trial amount.
+		$trial_period = self::paypal_period_value( isset( $ipn['period1'] ) ? $ipn['period1'] : '' );
+		$trial_billing_cycle = get_post_meta( $button_id, 'trial_billing_cycle', true );
+		if ( empty( $trial_billing_cycle ) ) {
+			if ( '' !== $trial_period ) {
+				return 'Subscription terms check failed. The button has no trial, received a trial of ' . $trial_period . '.';
+			}
+		} else {
+			$expected_trial_period = self::paypal_period_value( $trial_billing_cycle, get_post_meta( $button_id, 'trial_billing_cycle_term', true ) );
+			if ( $trial_period !== $expected_trial_period ) {
+				return 'Subscription terms check failed. Trial period expected: ' . $expected_trial_period . ', received: ' . $trial_period . '.';
+			}
+			$trial_amount = isset( $ipn['mc_amount1'] ) ? $ipn['mc_amount1'] : ( isset( $ipn['amount1'] ) ? $ipn['amount1'] : '' );
+			$expected_trial_amount = round( (float) get_post_meta( $button_id, 'trial_billing_amount', true ), 2 );
+			if ( '' === (string) $trial_amount || round( (float) $trial_amount, 2 ) < $expected_trial_amount ) {
+				return 'Subscription terms check failed. Trial amount expected: ' . $expected_trial_amount . ', received: ' . $trial_amount . '.';
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * A PayPal billing period in one format ("<number> <unit>", example "1 M"), from the IPN value ("1 M") or from the button's
+	 * cycle and term ("1", "M"). Empty when there is no period.
+	 */
+	private static function paypal_period_value( $value, $term = null ) {
+		if ( null !== $term ) {
+			$value = trim( (string) $value ) . ' ' . trim( (string) $term );
+		}
+		$value = strtoupper( trim( preg_replace( '/\s+/', ' ', (string) $value ) ) );
+		return $value;
 	}
 
 	/**

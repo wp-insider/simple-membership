@@ -203,6 +203,19 @@ class SWPM_PayPal_Button_Sub_Ajax_Hander {
 			exit;
 		}
 
+		//The subscription ID comes from the buyer's browser. Only a PayPal ID is accepted (it is used in PayPal API requests below).
+		$subscription_id = isset( $data['subscriptionID'] ) ? $data['subscriptionID'] : '';
+		if ( ! SWPM_PayPal_Utility_Functions::is_valid_paypal_resource_id( $subscription_id ) ) {
+			SwpmLog::log_simple_debug( 'swpm_onapprove_process_subscription - invalid subscription ID received.', false );
+			wp_send_json(
+				array(
+					'success' => false,
+					'err_msg'  => __( 'Invalid subscription ID received.', 'simple-membership' ),
+				)
+			);
+			exit;
+		}
+
 		//Get the transaction data from the request
 		$txn_data = isset( $_POST['txn_data'] ) ? json_decode( stripslashes_deep( $_POST['txn_data'] ), true ) : array();
 
@@ -384,8 +397,17 @@ class SWPM_PayPal_Button_Sub_Ajax_Hander {
 	 */
 	public function validate_subscription_checkout_txn_data( $data, $txn_data ) {
 		//Get the subscription details from PayPal API endpoint - v1/billing/subscriptions/{$subscription_id}
-		$subscription_id = $data['subscriptionID'];
+		$subscription_id = isset( $data['subscriptionID'] ) ? $data['subscriptionID'] : '';
 		$button_id = $data['button_id'];
+
+		/*** Guard: only a PayPal subscription ID is accepted. With other characters (for example "#1" or "../"), the PayPal API
+		 * request would go to another address, or a used subscription would look new to the replay check below. ***/
+		if ( ! SWPM_PayPal_Utility_Functions::is_valid_paypal_resource_id( $subscription_id ) ) {
+			$validation_error_msg = 'Validation Error! Invalid PayPal subscription ID.';
+			SwpmLog::log_simple_debug( $validation_error_msg, false );
+			return $validation_error_msg;
+		}
+
 		if ( ! SwpmMiscUtils::check_if_valid_payment_btn_cpt_id( $button_id ) ) {
 			$validation_error_msg = 'Validation Error! Invalid payment button ID. Button ID: ' . $button_id;
 			SwpmLog::log_simple_debug( $validation_error_msg, false );

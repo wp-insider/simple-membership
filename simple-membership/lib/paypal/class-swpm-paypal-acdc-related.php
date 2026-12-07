@@ -220,6 +220,18 @@ class SWPM_PayPal_ACDC_Related {
 				)
 			);
 		}
+		//The order ID comes from the buyer's browser. Only a PayPal ID is accepted: other characters (for example "../")
+		//would change the address of the PayPal API request.
+		if ( ! SWPM_PayPal_Utility_Functions::is_valid_paypal_resource_id( $order_id ) ) {
+			SwpmLog::log_simple_debug( 'swpm_acdc_capture_order - invalid order ID received: ' . $order_id, false );
+			wp_send_json(
+				array(
+					'success' => false,
+					'err_msg'  => __( 'Invalid order ID received.', 'simple-membership' ),
+				)
+			);
+			exit;
+		}
 
 		$on_page_button_id = isset( $_POST['on_page_button_id'] ) ? sanitize_text_field( $_POST['on_page_button_id'] ) : '';
 		//$button_id = isset( $data['button_id'] ) ? sanitize_text_field( $data['button_id'] ) : '';

@@ -231,7 +231,8 @@ class SWPM_PayPal_Request_API_Injector {
          * https://developer.paypal.com/docs/api/subscriptions/v1/#subscriptions_get
          */
         public function get_paypal_subscription_details( $sub_id ){
-            $endpoint = '/v1/billing/subscriptions/' . $sub_id;
+            //The ID is encoded so it can't change the address of the request (it can come from the buyer's browser).
+            $endpoint = '/v1/billing/subscriptions/' . rawurlencode( (string) $sub_id );
             $params = array();
             $response = $this->paypal_req_api->get($endpoint, $params);
             if ( $response !== false){
@@ -253,7 +254,7 @@ class SWPM_PayPal_Request_API_Injector {
         public function get_paypal_subscription_transactions_list( $sub_id, $start_time, $end_time = '' ){
             //https://developer.paypal.com/docs/api/subscriptions/v1/#subscriptions_transactions
 
-            $endpoint = '/v1/billing/subscriptions/'.$sub_id.'/transactions';
+            $endpoint = '/v1/billing/subscriptions/' . rawurlencode( (string) $sub_id ) . '/transactions';
 
             //If end_time is not provided, then use the current time.
             if( empty($end_time) ){
@@ -285,7 +286,7 @@ class SWPM_PayPal_Request_API_Injector {
          * https://developer.paypal.com/docs/api/subscriptions/v1/#subscriptions_cancel
          */
         public function cancel_paypal_subscription( $sub_id ){
-            $endpoint = '/v1/billing/subscriptions/' . $sub_id . '/cancel';
+            $endpoint = '/v1/billing/subscriptions/' . rawurlencode( (string) $sub_id ) . '/cancel';
 
             //A successful cancel request returns the HTTP '204 No Content' status code with no JSON response body.
             //We need to setup the additional args to return the raw response (so the post function doesn't try to process the response using the usual method).
@@ -310,7 +311,8 @@ class SWPM_PayPal_Request_API_Injector {
          * https://developer.paypal.com/docs/api/orders/v2/#orders_get
          */
         public function get_paypal_order_details( $order_id ){
-            $endpoint = '/v2/checkout/orders/' . $order_id;
+            //The ID is encoded so it can't change the address of the request (it can come from the buyer's browser).
+            $endpoint = '/v2/checkout/orders/' . rawurlencode( (string) $order_id );
             $params = array();
             $response = $this->paypal_req_api->get($endpoint, $params);
             if ( $response !== false){
@@ -461,11 +463,12 @@ class SWPM_PayPal_Request_API_Injector {
             $additional_args['PayPal-Request-Id'] = $order_id;
 
             //https://developer.paypal.com/docs/api/orders/v2/#orders_capture
-            $endpoint = '/v2/checkout/orders/' . $order_id . '/capture';
+            //The ID is encoded so it can't change the address of the request (it comes from the buyer's browser).
+            $endpoint = '/v2/checkout/orders/' . rawurlencode( (string) $order_id ) . '/capture';
             $response = $this->paypal_req_api->post($endpoint, $order_data, $additional_args);
 
             //Check if we need to return the raw response or body (set in additional args).
-            if( isset($additional_args['return_raw_response']) || $additional_args['return_response_body'] ){
+            if( ! empty( $additional_args['return_raw_response'] ) || ! empty( $additional_args['return_response_body'] ) ){
                 //Return whatever we got from the API call according to the additional args.
                 return $response;
             }

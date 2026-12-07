@@ -5,7 +5,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 
 class SWPM_PayPal_Utility_Functions{
-    
+
+    /**
+     * Checks an order ID or subscription ID sent by the buyer's browser before it is used. PayPal's IDs have only letters,
+     * digits and dashes (example: 5O190127TN364715T, I-BW452GLLEP1G). Any other character (for example "#", "?", "/" or "..")
+     * would change the address of the PayPal API request, or make a used ID look new to the plugin's duplicate checks.
+     */
+    public static function is_valid_paypal_resource_id( $id ) {
+        return is_string( $id ) && 1 === preg_match( '/^[A-Za-z0-9-]{1,50}$/', $id );
+    }
+
     public static function get_api_environment_mode_from_settings(){
         $settings = SwpmSettings::get_instance();
         $sandbox_enabled = $settings->get_value( 'enable-sandbox-testing' );//The value will be checked="checked" or empty string.

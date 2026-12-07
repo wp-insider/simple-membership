@@ -13,7 +13,7 @@ An invalid (non-numeric) ID is rejected and treated as no ID: the member is foun
 
 ## Why we keep it
 
-- The buyer gains nothing: no access, no role, no money. It costs them a real payment.
+- The buyer gains nothing: no access, no role, no money. It costs them a real payment. (This depends on the payment checks: before the 2026-12-07 fixes, a PayPal Standard signup with a changed amount or a replayed PPCP order ID made it nearly free, for example to give a member a level and then cancel it. Those payment checks must stay in place for this to hold.)
 - The payment record shows which member the payment was applied to, and an admin can undo the change.
 - A fix (signing or binding the ID to the checkout on the server) means changing every gateway's checkout, for a case where someone pays to do something pointless.
 

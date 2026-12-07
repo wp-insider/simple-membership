@@ -154,6 +154,18 @@ class SWPM_PayPal_Button_Ajax_Hander {
 				)
 			);
 		}
+		//The order ID comes from the buyer's browser. Only a PayPal ID is accepted: other characters (for example "#x" or "../")
+		//would change the address of the PayPal API request, or make a paid order look new to the duplicate check.
+		if ( ! SWPM_PayPal_Utility_Functions::is_valid_paypal_resource_id( $order_id ) ) {
+			SwpmLog::log_simple_debug( 'swpm_pp_capture_order - invalid order ID received: ' . $order_id, false );
+			wp_send_json(
+				array(
+					'success' => false,
+					'err_msg'  => __( 'Invalid order ID received.', 'simple-membership' ),
+				)
+			);
+			exit;
+		}
 
 		$button_id = isset( $data['button_id'] ) ? sanitize_text_field( $data['button_id'] ) : '';
 		if ( ! SwpmMiscUtils::check_if_valid_payment_btn_cpt_id( $button_id ) ) {
@@ -180,21 +192,26 @@ class SWPM_PayPal_Button_Ajax_Hander {
 			exit;
 		}
 
-		//Set the additional args for the API call.
+		//Set the additional args for the API call. The raw response is needed to see if PayPal accepted the capture (the HTTP status code).
 		$additional_args = array();
-		$additional_args['return_response_body'] = true;
+		$additional_args['return_raw_response'] = true;
 
 		// Capture the order using the PayPal API.
 		// https://developer.paypal.com/docs/api/orders/v2/#orders_capture
 		$api_injector = new SWPM_PayPal_Request_API_Injector();
 		$response = $api_injector->capture_paypal_order( $order_id, $additional_args );
 
-		//We requested the response body to be returned, so we need to JSON decode it.
-		if($response !== false){
-			$txn_data = json_decode( $response, true );//JSON decode the response body that we received.
+		//Only a capture that PayPal completed is accepted. An error answer (for example ORDER_ALREADY_CAPTURED, when the order
+		//was already used) must stop here: the order check below only looks at the order, which is still a completed payment.
+		$response_code = ( false === $response || is_wp_error( $response ) ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+		$txn_data = $response_code ? json_decode( wp_remote_retrieve_body( $response ), true ) : null;
+		$order_status = is_array( $txn_data ) && isset( $txn_data['status'] ) ? strtoupper( (string) $txn_data['status'] ) : '';
+		$capture_txn_id = is_array( $txn_data ) && isset( $txn_data['purchase_units'][0]['payments']['captures'][0]['id'] ) ? (string) $txn_data['purchase_units'][0]['payments']['captures'][0]['id'] : '';
+		if ( $response_code >= 200 && $response_code < 300 && 'COMPLETED' === $order_status && '' !== $capture_txn_id ) {
 			$paypal_capture_id = isset( $txn_data['id'] ) ? $txn_data['id'] : '';
 		} else {
 			//Failed to capture the order.
+			SwpmLog::log_simple_debug( 'swpm_pp_capture_order - the capture was not completed. Order ID: ' . $order_id . ', HTTP status: ' . $response_code . ', Order status: ' . $order_status, false );
 			wp_send_json(
 				array(
 					'success' => false,

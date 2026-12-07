@@ -151,6 +151,13 @@ class SWPM_PayPal_Utility_IPN_Related {
 
 		$validation_error_msg = '';
 
+		//The order ID comes from the buyer's browser: only a PayPal ID is accepted (see is_valid_paypal_resource_id()).
+		if ( ! SWPM_PayPal_Utility_Functions::is_valid_paypal_resource_id( $pp_orderID ) ) {
+			$validation_error_msg = 'Validation Error! Invalid PayPal order ID.';
+			SwpmLog::log_simple_debug( $validation_error_msg, false );
+			return $validation_error_msg;
+		}
+
 		//This is for on-site checkout only. So the 'mode' and API creds will be whatever is currently set in the settings.
 		$api_injector = new SWPM_PayPal_Request_API_Injector();
 		$order_details = $api_injector->get_paypal_order_details( $pp_orderID );
@@ -159,6 +166,14 @@ class SWPM_PayPal_Utility_IPN_Related {
 			if(is_object($order_details)){
 				//Convert the object to an array.
 				$order_details = json_decode(json_encode($order_details), true);
+			}
+
+			//PayPal must answer for the same order the browser sent.
+			$api_order_id = isset( $order_details['id'] ) ? (string) $order_details['id'] : '';
+			if ( $api_order_id !== $pp_orderID ) {
+				$validation_error_msg = 'Validation Error! The PayPal order ID does not match. Button ID: ' . $button_id . ', PayPal Order ID: ' . $pp_orderID;
+				SwpmLog::log_simple_debug( $validation_error_msg, false );
+				return $validation_error_msg;
 			}
 
 			// Debug purpose only.

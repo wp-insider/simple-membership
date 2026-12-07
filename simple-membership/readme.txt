@@ -196,6 +196,10 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 
 == Changelog ==
 
+= WIP =
+- Failed login attempt limit: while a visitor is locked out, a login with the correct password is now refused too, with the lockout message. Before, only a wrong password got the lockout message, so the lockout did not stop password guessing.
+- Thanks to Ief for contributing the failed login attempt limit change in this release.
+
 = 4.9.3 =
 - The visitor's IP address can no longer be faked with request headers. Before, the Client-IP and X-Forwarded-For headers were always used first, and a visitor can send any value in them (for example, to avoid the failed login attempt limit). The new "Visitor IP Address Source" setting (Settings > Advanced Settings > Failed Login Attempt Limit) is set to "Automatic": it uses the server connection (REMOTE_ADDR), and only trusts a header when the request comes through Cloudflare or the site's own load balancer. If your site is behind another proxy or CDN, choose the header your proxy sets in that setting.
 - PayPal subscription checkout (new API): the membership is now created only when PayPal reports the subscription as active. A subscription that was never approved, or was cancelled before the checkout finished, no longer creates a member. This mattered for subscription buttons with a free trial.

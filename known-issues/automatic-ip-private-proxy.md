@@ -4,7 +4,7 @@
 
 This has two side effects:
 - If visitors connect directly over a private network (an intranet or local site), or the site's proxy passes the visitor's X-Forwarded-For through without adding its own entry, a visitor can choose the IP the plugin records. This affects the failed login attempt limit (off by default) and IP addresses that are only recorded (the event log, payment transactions, the member's last IP, active login sessions).
-- If Cloudflare is in front of the site's own private load balancer, the last X-Forwarded-For address is a Cloudflare address, so visitors coming through the same Cloudflare server share one failed login counter.
+- If Cloudflare is in front of the site's own private load balancer, the last X-Forwarded-For address is a Cloudflare address, so visitors coming through the same Cloudflare server share one failed login counter. Since the lockout refuses every login (also with the correct password, added after 4.9.3), the visitors sharing that address can't log in until the lockout period is over (3 minutes by default). The same applies to any visitors who really share an IP address (an office network, a mobile carrier).
 
 **Why we keep it:** Requiring the site owner to set a trusted proxy would make every visitor on a load-balanced site share the proxy's IP after upgrading, so a few failed logins could lock everyone out. Common proxies (Apache, Traefik, Caddy, and nginx configured to add the address) add or replace the visitor's IP, so the last entry can be trusted there. Before 4.9.3 any visitor on any site could choose their IP, so this is a much narrower case. Site owners can choose "Direct connection only" or a specific header, or use the `swpm_get_user_ip_address` filter.
 

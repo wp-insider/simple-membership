@@ -168,6 +168,29 @@ update_post_meta( $sub_button_id, 'billing_cycle_term', 'M' );
 update_post_meta( $sub_button_id, 'billing_cycle_count', '2' );
 update_post_meta( $sub_button_id, 'trial_billing_cycle', '' );
 
+//A PayPal Standard subscription button with a paid trial (5.00 for 7 days, then 19.95 a month, 2 payments).
+$trial_sub_button_id = wp_insert_post(
+	array(
+		'post_type'   => 'swpm_payment_button',
+		'post_status' => 'publish',
+		'post_title'  => 'E2E PayPal Subscription With Trial',
+	)
+);
+update_post_meta( $trial_sub_button_id, 'button_type', 'pp_subscription' );
+update_post_meta( $trial_sub_button_id, 'membership_level_id', $level_id );
+update_post_meta( $trial_sub_button_id, 'payment_currency', 'USD' );
+update_post_meta( $trial_sub_button_id, 'paypal_email', 'seller@example.com' );
+update_post_meta( $trial_sub_button_id, 'billing_amount', '19.95' );
+update_post_meta( $trial_sub_button_id, 'billing_cycle', '1' );
+update_post_meta( $trial_sub_button_id, 'billing_cycle_term', 'M' );
+update_post_meta( $trial_sub_button_id, 'billing_cycle_count', '2' );
+update_post_meta( $trial_sub_button_id, 'trial_billing_amount', '5.00' );
+update_post_meta( $trial_sub_button_id, 'trial_billing_cycle', '7' );
+update_post_meta( $trial_sub_button_id, 'trial_billing_cycle_term', 'D' );
+
+//A member of another level whose member ID a buyer puts in the custom field of an underpaid subscription signup.
+$pp_price_victim_member_id = swpm_e2e_member( array( 'user_name' => 'e2e_pp_price_victim', 'email' => 'pp-price-victim@example.com' ), $reg_free_level_id );
+
 //PayPal Standard, member ID (swpm_id) in the custom field. Logged-in members who pay (their real member ID is in the custom field).
 //The PayPal email is different from the member's email, so the member can only be found by the swpm_id.
 $pp_buynow_member_id = swpm_e2e_member( array( 'user_name' => 'e2e_pp_buynow', 'email' => 'pp-buynow-member@example.com', 'account_state' => 'expired' ), $level_id );
@@ -240,6 +263,8 @@ echo "\n" . wp_json_encode(
 		'reg_paid_member_id'      => $reg_paid_member_id,
 		'reg_paid_code'           => md5( 'e2e-paid-complete' ),
 		'sub_button_id'           => (int) $sub_button_id,
+		'trial_sub_button_id'     => (int) $trial_sub_button_id,
+		'pp_price_victim_member_id' => $pp_price_victim_member_id,
 		'pp_buynow_member_id'     => $pp_buynow_member_id,
 		'pp_sub_member_id'        => $pp_sub_member_id,
 		'pp_bad_id_refund_member_id' => $pp_bad_id_refund_member_id,

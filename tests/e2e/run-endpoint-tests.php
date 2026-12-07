@@ -697,5 +697,67 @@ check( 'The site owner can still move a member to a level with the administrator
 bulk_change_level_in_dashboard( $session, $ids['admin_bulk_one_level_id'], 1 );
 check( 'Nobody can bulk move members to level 1, not even the site owner (the plugin never puts members in level 1)', (string) $ids['admin_bulk_one_level_id'] === (string) member_value( $ids['admin_bulk_one_member_id'], 'membership_level' ) );
 
+echo "--- PayPal Standard: the subscription terms and the currency (security report of 2026-12-07, part 1) ---\n";
+
+//The subscribe form is plain HTML, so the buyer can change the amount, the billing period, the number of payments, the trial
+//and the currency before PayPal gets it. The signup IPN must match the button. Payments must be in the button's currency.
+$trial_sub_button = (string) $ids['trial_sub_button_id'];
+$price_victim     = (string) $ids['pp_price_victim_member_id'];
+$victim_level     = (string) member_value( $price_victim, 'membership_level' );
+//The signup fixture: 19.95 a month ({AMOUNT}), 2 payments, no trial. The extra keys change other values of the fixture.
+$add_trial = function ( $amount, $period ) {
+	return array( 'recurring=1&' => 'recurring=1&amount1=' . $amount . '&mc_amount1=' . $amount . '&period1=' . $period . '&' );
+};
+$signup = function ( $email, $subscr_id, $changes = array(), $button = null ) use ( $sub_button, $level_id ) {
+	send_ipn( array_merge( array( '{PAYER_EMAIL}' => rawurlencode( $email ), '{BUTTON_ID}' => null === $button ? $sub_button : $button, '{LEVEL_ID}' => $level_id, '{SUBSCR_ID}' => $subscr_id ), $changes ), 'subscr-signup-live.txt' );
+};
+$signup_rejected = function ( $email, $subscr_id ) {
+	return 0 === member_count_by_email( $email ) && 0 === txn_count( 'ppstd-sub-' . $subscr_id );
+};
+
+//37. A signup for 0.01 a month on the 19.95 a month button (from the report).
+$signup( 'price-low@example.com', 'I-E2E-PRICE-LOW', array( '{AMOUNT}' => '0.01' ) );
+check( 'A subscription signup with a lower amount than the button creates no member', $signup_rejected( 'price-low@example.com', 'I-E2E-PRICE-LOW' ) );
+
+//38. The same with the member ID of another member (from the report: that member got the level, then lost it when the buyer cancelled).
+$signup( 'price-low-other@example.com', 'I-E2E-PRICE-LOW-OTHER', array( '{AMOUNT}' => '0.01', '{SWPM_ID}' => $price_victim ) );
+check( 'A subscription signup with a lower amount does not change the member in the custom field', $victim_level === (string) member_value( $price_victim, 'membership_level' ) && '' === (string) member_value( $price_victim, 'subscr_id' ) );
+
+//39. The right amount in another currency.
+$signup( 'currency-sub@example.com', 'I-E2E-CURRENCY', array( '{CURRENCY}' => 'JPY' ) );
+check( "A subscription signup in another currency than the button's creates no member", $signup_rejected( 'currency-sub@example.com', 'I-E2E-CURRENCY' ) );
+
+//40. The right amount, but per year instead of per month.
+$signup( 'period-sub@example.com', 'I-E2E-PERIOD', array( 'period3=1+M' => 'period3=1+Y' ) );
+check( 'A subscription signup with a longer billing period than the button creates no member', $signup_rejected( 'period-sub@example.com', 'I-E2E-PERIOD' ) );
+
+//41. One payment instead of the button's two.
+$signup( 'recur-sub@example.com', 'I-E2E-RECUR', array( 'recur_times=2' => 'recur_times=1' ) );
+check( 'A subscription signup with fewer payments than the button creates no member', $signup_rejected( 'recur-sub@example.com', 'I-E2E-RECUR' ) );
+
+//42. A free trial added to a button without a trial (the buyer could cancel before the first payment).
+$signup( 'added-trial@example.com', 'I-E2E-ADDED-TRIAL', $add_trial( '0.00', '1+M' ) );
+check( 'A subscription signup with a trial the button does not have creates no member', $signup_rejected( 'added-trial@example.com', 'I-E2E-ADDED-TRIAL' ) );
+
+//43. The button with a paid trial (5.00 for 7 days): the right trial is accepted.
+$signup( 'trial-ok@example.com', 'I-E2E-TRIAL-OK', $add_trial( '5.00', '7+D' ), $trial_sub_button );
+check( "A subscription signup with the button's trial creates the member", 1 === member_count_by_email( 'trial-ok@example.com' ) && 1 === txn_count( 'ppstd-sub-I-E2E-TRIAL-OK' ) );
+
+//44. A cheaper trial.
+$signup( 'trial-cheap@example.com', 'I-E2E-TRIAL-CHEAP', $add_trial( '0.00', '7+D' ), $trial_sub_button );
+check( 'A subscription signup with a cheaper trial than the button creates no member', $signup_rejected( 'trial-cheap@example.com', 'I-E2E-TRIAL-CHEAP' ) );
+
+//45. A longer trial.
+$signup( 'trial-long@example.com', 'I-E2E-TRIAL-LONG', $add_trial( '5.00', '1+Y' ), $trial_sub_button );
+check( 'A subscription signup with a longer trial than the button creates no member', $signup_rejected( 'trial-long@example.com', 'I-E2E-TRIAL-LONG' ) );
+
+//46. Buy Now: the right amount in another currency (from the report: 49 JPY for a 49.00 USD level).
+send_ipn( array( '{PAYER_EMAIL}' => rawurlencode( 'currency-buynow@example.com' ), '{CURRENCY}' => 'JPY', '{BUTTON_ID}' => $button_id, '{LEVEL_ID}' => $level_id, '{TXN_ID}' => 'E2E-CURRENCY-BUYNOW-1' ) );
+check( "A Buy Now payment in another currency than the button's is rejected", 0 === txn_count( 'E2E-CURRENCY-BUYNOW-1' ) && 0 === member_count_by_email( 'currency-buynow@example.com' ) );
+
+//47. A subscription payment in another currency.
+send_ipn( array( '{PAYER_EMAIL}' => rawurlencode( 'currency-subpay@example.com' ), '{CURRENCY}' => 'JPY', '{BUTTON_ID}' => $sub_button, '{LEVEL_ID}' => $level_id, '{SUBSCR_ID}' => 'I-E2E-CURRENCY-PAY', '{TXN_ID}' => 'E2E-CURRENCY-SUBPAY-1' ), 'subscr-payment-live.txt' );
+check( "A subscription payment in another currency than the button's is not recorded", 0 === txn_count( 'E2E-CURRENCY-SUBPAY-1' ) );
+
 echo "\n" . ( 0 === $failures ? 'All endpoint tests passed.' : "{$failures} endpoint test(s) failed." ) . "\n";
 exit( 0 === $failures ? 0 : 1 );

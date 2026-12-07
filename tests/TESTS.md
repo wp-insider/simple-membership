@@ -66,6 +66,12 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - A logged-in member's ID: Buy Now renews that member; a subscription's first payment and signup are recorded with that member ID and renew the member; no other member is created for the PayPal email.
 - A subscription refund marks the payment Refunded, deactivates the member and passes the member ID to `swpm_payment_refunded`; a cancellation updates the agreement record's status.
 - An invalid member ID is ignored, never saved: Buy Now and a subscription signup give the buyer a member account and the record has its ID; a subscription payment is recorded with the subscription's member; a refund and a cancellation still find and deactivate the subscription's member.
+
+**PayPal Standard: the subscription terms and the currency** (signup and payment fixtures changed the way a buyer can change the subscribe form; from the 2026-12-07 security report, part 1)
+- A subscription signup must match the button: a lower amount, another currency, a longer billing period, fewer payments, a trial the button doesn't have, a cheaper or longer trial create no member and no agreement record. A lower amount with another member's ID in the custom field doesn't change that member.
+- A signup with the button's paid trial is accepted.
+- A Buy Now payment and a subscription payment in another currency than the button's are rejected.
+
 **Admin roles: delegated managers** (the "Admin Dashboard Access Permission" setting is lowered to Contributors, like in the two Wordfence privilege escalation reports; the tests log in and submit the dashboard forms)
 - A Contributor with the plugin's dashboard can't: create a level with the administrator role (or a role with `promote_users`); move a member, their own record included, to a level with the administrator role; bulk move members to level 1 or to such a level; create a payment button for level 1 or such a level. Their WP user never becomes an administrator.
 - They can still create a level with a normal role, move a member or bulk move members to a normal level, and create a payment button for a normal level.
@@ -92,6 +98,13 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - An approved (ACTIVE) subscription is accepted: a free trial (the trial info is saved, trial amount 0) and a regular one.
 - A free-trial subscription that was never approved (APPROVAL_PENDING) or was cancelled before the onApprove request is rejected, so no member is created.
 - Other statuses (SUSPENDED, EXPIRED, APPROVED, none) and a cancelled regular subscription are rejected.
+
+**PayPal PPCP: order and subscription IDs from the browser** (test-ppcp-order-and-ids.php; the order answers are made from PayPal's documented format, see [fixtures/paypal-ppcp/README.md](../fixtures/paypal-ppcp/README.md); from the 2026-12-07 security report, part 2)
+- The fake PayPal API handles the address like a real HTTP client and PayPal: it drops a `#...` fragment and resolves `../`.
+- Buy Now: a paid order gives the level and saves the capture ID; the same order again doesn't give another member the level.
+- Rejected: an order ID with `#x` (the same paid order to PayPal, a new ID to the plugin), a capture PayPal refused (already captured), an order ID with a path (no PayPal request at all), also on the card checkout (ACDC) capture.
+- Subscriptions: a used subscription ID with `#1` is rejected like the plain ID; a subscription ID with a path makes no PayPal request; a valid ID is still accepted.
+- The PayPal API addresses encode the ID (get and cancel a subscription, get and capture an order).
 
 **Protected comments and excerpts** (test-protected-comments-excerpts.php, from the 4.9.x information disclosure reports)
 - A visitor doesn't see the comment text of a protected post through `get_comment_text()`, the comments feed (`comment_text_rss()`) or the comment excerpt (Latest Comments block).
@@ -155,7 +168,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 
 Payments
 - PayPal Standard subscriptions: a new buyer's signup and the paid registration link, renewal payments, a paid trial (also with a translated agreement status), partial refunds, eot. The signup, first payment, refund and cancel fixtures are in [fixtures/paypal-ipn/](fixtures/paypal-ipn/); the others need captured IPNs.
-- PayPal PPCP: the rest of the checkout (onApprove creating the member; the subscription validation is covered), the webhooks, refunds (with faked PayPal API answers).
+- PayPal PPCP: the rest of the checkout (onApprove creating a new member; the subscription validation and the Buy Now capture are covered), the webhooks, refunds (with faked PayPal API answers).
 - Stripe: the checkout session and the return to the site after the first payment; partial refunds over the webhook.
 - Braintree.
 - The checkout's swpm_id custom value comes from the browser. An invalid value is ignored (covered). A valid ID of another member is accepted, by design (see [known-issues/checkout-member-id.md](../known-issues/checkout-member-id.md)), so it has no test.

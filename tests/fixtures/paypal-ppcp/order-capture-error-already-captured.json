@@ -1,0 +1,11 @@
+{
+  "name": "UNPROCESSABLE_ENTITY",
+  "details": [
+    {
+      "issue": "ORDER_ALREADY_CAPTURED",
+      "description": "Order already captured.If 'intent=CAPTURE' only one capture per order is allowed."
+    }
+  ],
+  "message": "The requested action could not be performed, semantically incorrect, or failed business validation.",
+  "debug_id": "test0000debug1"
+}

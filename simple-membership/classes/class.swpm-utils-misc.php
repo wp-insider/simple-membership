@@ -875,6 +875,7 @@ class SwpmMiscUtils {
 	}
 
 	public static function get_countries_dropdown( $country = '' ) {
+		$country = $country ?? ''; // make sure strtolower() doesn't throw an error if $country is null
 		$countries = self::get_countries_list();
 
 		//let's try to "guess" country name

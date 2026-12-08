@@ -44,6 +44,7 @@ class TransactionGateway
     {
         Util::verifyKeys(self::cloneSignature(), $attribs);
         $this->_checkForDeprecatedAttributes($attribs);
+        $this->_validateId($transactionId);
         return $this->_doCreate('/transactions/' . $transactionId . '/clone', ['transactionClone' => $attribs]);
     }
 
@@ -83,7 +84,9 @@ class TransactionGateway
     public static function createSignature()
     {
         return [
+            'acceptPartialAuthorization',
             'amount',
+            'apiRequestKey',
             ['applePayCard' =>
                 [
                     'cardholderName',
@@ -128,7 +131,7 @@ class TransactionGateway
             'discountAmount',
             'exchangeRateQuoteId',
             ['externalVault' =>
-                ['status' , 'previousNetworkTransactionId'],
+                ['status' , 'previousNetworkTransactionId', 'previousMastercardTransactionLinkId'],
             ],
             'foreignRetailer',
             ['googlePayCard' =>
@@ -235,7 +238,6 @@ class TransactionGateway
             ['options' =>
                 [
                     'addBillingAddressToPaymentMethod',
-                    'holdInEscrow',
                     'payeeId',
                     'payeeEmail',
                     'skipAdvancedFraudChecking',
@@ -280,6 +282,11 @@ class TransactionGateway
                             'profileId'
                         ]
                     ],
+                    ['usBankAccount' =>
+                        [
+                            'achType'
+                        ]
+                    ],
                     ['processingOverrides' =>
                         [
                             'customerEmail',
@@ -294,6 +301,7 @@ class TransactionGateway
             'paymentMethodNonce',
             'paymentMethodToken',
             ['paypalAccount' => ['payeeId', 'payeeEmail', 'payerId', 'paymentId']],
+            'processingMerchantCategoryCode',
             'productSku',
             'purchaseOrderNumber',
             'recurring',
@@ -320,6 +328,7 @@ class TransactionGateway
             'shippingAmount',
             'shippingTaxAmount',
             'shipsFromPostalCode',
+            'surchargeAmount',
             'taxAmount',
             'taxExempt',
             ['threeDSecurePassThru' =>
@@ -337,7 +346,99 @@ class TransactionGateway
             'threeDSecureAuthenticationId',
             'transactionSource',
             'type',
-            'venmoSdkPaymentMethodCode'  // Deprecated
+            ['usBankAccount' =>
+                [
+                    'achMandateText',
+                    'achMandateAcceptedAt'
+                ]
+            ],
+            'venmoSdkPaymentMethodCode',  // Deprecated
+            [
+                'paymentFacilitator' => [
+                    'paymentFacilitatorId',
+                    [
+                        'subMerchant' => [
+                            'referenceNumber',
+                            'taxId',
+                            'legalName',
+                            [
+                                'address' => [
+                                    'streetAddress',
+                                    'locality',
+                                    'region',
+                                    'countryCodeAlpha2',
+                                    'postalCode',
+                                    [
+                                        'internationalPhone' => [
+                                            'countryCode',
+                                            'nationalNumber',
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+
+             [
+                'transfer' => [
+                    'type',
+                    [
+                        'sender' => [
+                            'accountReferenceNumber',
+                            'accountReferenceNumberType',
+                            'dateOfBirth',
+                            'firstName',
+                            'lastName',
+                            'middleName',
+                            'taxId',
+                            [
+                                'address' => [
+                                    'streetAddress',
+                                    'extendedAddress',
+                                    'locality',
+                                    'region',
+                                    'countryCodeAlpha2',
+                                    'postalCode',
+                                    [
+                                        'internationalPhone' => [
+                                            'countryCode',
+                                            'nationalNumber',
+                                        ],
+                                    ]
+                                ]
+                            ]
+                        ],
+                    ],
+                    [
+                        'receiver' => [
+                            'accountReferenceNumber',
+                            'accountReferenceNumberType',
+                            'firstName',
+                            'lastName',
+                            'middleName',
+                            'taxId',
+                            [
+                                'address' => [
+                                    'streetAddress',
+                                    'extendedAddress',
+                                    'locality',
+                                    'region',
+                                    'countryCodeAlpha2',
+                                    'postalCode',
+                                    [
+                                        'internationalPhone' => [
+                                            'countryCode',
+                                            'nationalNumber',
+                                        ],
+                                    ]
+                                ]
+                            ]
+                        ],
+                    ]
+                ]
+            ]
         ];
     }
 
@@ -384,7 +485,7 @@ class TransactionGateway
      */
     public static function submitForSettlementSignature()
     {
-        return ['orderId', ['descriptor' => ['name', 'phone', 'url']],
+        return ['apiRequestKey', 'orderId', ['descriptor' => ['name', 'phone', 'url']],
             ['industry' =>
                 ['industryType',
                     ['data' =>
@@ -474,6 +575,13 @@ class TransactionGateway
             ],
             'discountAmount',
             'purchaseOrderNumber',
+            ['shipping' =>
+                [
+                    'company', 'countryCodeAlpha2', 'countryCodeAlpha3', 'countryCodeNumeric', 'countryName',
+                    'extendedAddress', 'firstName', 'lastName', 'locality', 'phoneNumber', ['internationalPhone' => ['countryCode', 'nationalNumber']],
+                    'postalCode', 'region', 'streetAddress'],
+            ],
+            'shippingAddressId',
             'shippingAmount',
             'shippingTaxAmount',
             'shipsFromPostalCode',
@@ -514,9 +622,21 @@ class TransactionGateway
     {
         return [
             'amount',
+            'apiRequestKey',
             'merchantAccountId',
-            'orderId'
+            'orderId',
+            'surchargeAmount'
         ];
+    }
+
+    /**
+     * creates a full array signature of a valid gateway request
+     *
+     * @return array gateway request signature format
+     */
+    public static function reverseSignature()
+    {
+        return ['apiRequestKey'];
     }
 
     /**
@@ -678,15 +798,18 @@ class TransactionGateway
      * void a transaction by id
      *
      * @param string $transactionId unique identifier
+     * @param array  $attribs       containing any additional request parameters
      *
      * @return Result\Successful|Result\Error
      */
-    public function void($transactionId)
+    public function void($transactionId, $attribs = [])
     {
         $this->_validateId($transactionId);
+        Util::verifyKeys(['apiRequestKey'], $attribs);
 
         $path = $this->_config->merchantPath() . '/transactions/' . $transactionId . '/void';
-        $response = $this->_http->put($path);
+        $params = !empty($attribs) ? ['transaction' => $attribs] : null;
+        $response = $this->_http->put($path, $params);
         return $this->_verifyGatewayResponse($response);
     }
 
@@ -694,12 +817,47 @@ class TransactionGateway
      * void a transaction by id. Returns a Transaction instead of Result\Successful
      *
      * @param string $transactionId unique identifier
+     * @param array  $attribs       containing any additional request parameters
      *
      * @return Transaction|Result\Error
      */
-    public function voidNoValidate($transactionId)
+    public function voidNoValidate($transactionId, $attribs = [])
     {
-        $result = $this->void($transactionId);
+        $result = $this->void($transactionId, $attribs);
+        return Util::returnObjectOrThrowException(__CLASS__, $result);
+    }
+
+    /**
+     * Reverses a transaction by id. If the transaction can still be voided, it
+     * will be; otherwise, it creates a full refund.
+     *
+     * @param string $transactionId unique identifier
+     * @param array  $attribs       containing any additional request parameters
+     *
+     * @return Result\Successful|Result\Error
+     */
+    public function reverse($transactionId, $attribs = [])
+    {
+        $this->_validateId($transactionId);
+        Util::verifyKeys(self::reverseSignature(), $attribs);
+
+        $path = $this->_config->merchantPath() . '/transactions/' . $transactionId . '/reverse';
+        $params = !empty($attribs) ? ['transaction' => $attribs] : null;
+        $response = $this->_http->post($path, $params);
+        return $this->_verifyGatewayResponse($response);
+    }
+
+    /**
+     * Reverses a transaction by id. Returns a Transaction instead of Result\Successful.
+     *
+     * @param string $transactionId unique identifier
+     * @param array  $attribs       containing any additional request parameters
+     *
+     * @return Transaction|Result\Error
+     */
+    public function reverseNoValidate($transactionId, $attribs = [])
+    {
+        $result = $this->reverse($transactionId, $attribs);
         return Util::returnObjectOrThrowException(__CLASS__, $result);
     }
 
@@ -795,54 +953,6 @@ class TransactionGateway
     }
 
     /**
-     * Specific to Marketplace merchants
-     *
-     * @param string $transactionId unque identifier of the transaction to be held in escrow
-     *
-     * @return Result\Successful|Exception\NotFound
-     */
-    public function holdInEscrow($transactionId)
-    {
-        $this->_validateId($transactionId);
-
-        $path = $this->_config->merchantPath() . '/transactions/' . $transactionId . '/hold_in_escrow';
-        $response = $this->_http->put($path, []);
-        return $this->_verifyGatewayResponse($response);
-    }
-
-    /**
-     * Specific to Marketplace merchants
-     *
-     * @param string $transactionId unque identifier of the transaction to be released from escrow
-     *
-     * @return Result\Successful|Exception\NotFound
-     */
-    public function releaseFromEscrow($transactionId)
-    {
-        $this->_validateId($transactionId);
-
-        $path = $this->_config->merchantPath() . '/transactions/' . $transactionId . '/release_from_escrow';
-        $response = $this->_http->put($path, []);
-        return $this->_verifyGatewayResponse($response);
-    }
-
-    /**
-     * Specific to Marketplace merchants
-     *
-     * @param string $transactionId unque identifier of the transaction whose escrow release is to be canceled
-     *
-     * @return Result\Successful|Exception\NotFound
-     */
-    public function cancelRelease($transactionId)
-    {
-        $this->_validateId($transactionId);
-
-        $path = $this->_config->merchantPath() . '/transactions/' . $transactionId . '/cancel_release';
-        $response = $this->_http->put($path, []);
-        return $this->_verifyGatewayResponse($response);
-    }
-
-    /**
      * Request a refund to a payment method
      *
      * @param string $transactionId     unque identifier of the transaction to be refunded
@@ -892,6 +1002,11 @@ class TransactionGateway
         if (empty($id)) {
             throw new InvalidArgumentException(
                 'expected transaction id to be set'
+            );
+        }
+        if (Util::isInvalidPathSegment($id)) {
+            throw new InvalidArgumentException(
+                $id . ' is an invalid transaction id.'
             );
         }
     }

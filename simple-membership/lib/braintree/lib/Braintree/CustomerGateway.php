@@ -133,6 +133,7 @@ class CustomerGateway
                 ['customerBrowser', 'customerIp']
             ],
             ['creditCard' => $creditCardSignature],
+            ['applePayCard' => ApplePayGateway::createSignature()],
             ['customFields' => ['_anyKey_']],
             ['taxIdentifiers' =>
                 ['countryCode', 'identifier']
@@ -182,6 +183,7 @@ class CustomerGateway
             'website', 'deviceData',
             'paymentMethodNonce', 'defaultPaymentMethodToken',
             ['creditCard' => $creditCardSignature],
+            ['applePayCard' => ApplePayGateway::updateSignature()],
             ['customFields' => ['_anyKey_']],
             ['taxIdentifiers' =>
                 ['countryCode', 'identifier']
@@ -545,7 +547,7 @@ class CustomerGateway
                 'expected customer id to be set'
             );
         }
-        if (!preg_match('/^[0-9A-Za-z_-]+$/', $id)) {
+        if (Util::isInvalidPathSegment($id)) {
             throw new InvalidArgumentException(
                 $id . ' is an invalid customer id.'
             );

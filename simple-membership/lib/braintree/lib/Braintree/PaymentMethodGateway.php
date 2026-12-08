@@ -76,6 +76,7 @@ class PaymentMethodGateway
     {
         Util::verifyKeys(self::updateSignature(), $attribs);
         $this->_checkForDeprecatedAttributes($attribs);
+        $this->_validateId($token);
         return $this->_doUpdate('/payment_methods/any/' . $token, ['payment_method' => $attribs]);
     }
 
@@ -148,6 +149,7 @@ class PaymentMethodGateway
     {
         $billingAddressSignature = AddressGateway::createSignature();
         $optionsSignature = [
+            'accountInformationInquiry',
             'failOnDuplicatePaymentMethod',
             'failOnDuplicatePaymentMethodForCustomer',
             'makeDefault',
@@ -198,6 +200,10 @@ class PaymentMethodGateway
         $signature = array_merge(self::baseSignature(), [
             'customerId',
             'paypalRefreshToken',
+            ['usBankAccount' => [
+                'achMandateText',
+                'achMandateAcceptedAt'
+            ]],
             CreditCardGateway::threeDSecurePassThruSignature()
         ]);
         return $signature;
@@ -344,7 +350,7 @@ class PaymentMethodGateway
                 'expected payment method id to be set'
             );
         }
-        if (!preg_match('/^[0-9A-Za-z_-]+$/', $identifier)) {
+        if (Util::isInvalidPathSegment($identifier)) {
             throw new InvalidArgumentException(
                 $identifier . ' is an invalid payment method ' . $identifierType . '.'
             );

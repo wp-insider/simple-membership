@@ -86,12 +86,14 @@ class CreditCardVerification extends Result\CreditCardVerification
                 ['externalVault' =>
                     [
                         'previousNetworkTransactionId',
+                        'previousMastercardTransactionLinkId',
                         'status'
                     ]
                 ],
                 'intendedTransactionSource',
                 ['options' =>
                     [
+                        'accountInformationInquiry',
                         'accountType',
                         'amount',
                         'merchantAccountId',

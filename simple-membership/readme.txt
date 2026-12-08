@@ -203,6 +203,7 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 - PayPal checkout (new API): the order ID and subscription ID sent by the browser are now checked before they are used, and encoded in the PayPal API requests. A changed ID could make a paid order or subscription be applied again to another account, or send the PayPal API request to another address.
 - PayPal checkout (new API) Buy Now: a capture that PayPal did not complete (for example, an order that was already captured) is now treated as a failed payment.
 - Thanks to Ief (iefken) for contributing the failed login attempt limit change and reporting the PayPal payment checks in this release.
+- Update Braintree PHP SDK to v6.40.1.
 
 = 4.9.3 =
 - The visitor's IP address can no longer be faked with request headers. Before, the Client-IP and X-Forwarded-For headers were always used first, and a visitor can send any value in them (for example, to avoid the failed login attempt limit). The new "Visitor IP Address Source" setting (Settings > Advanced Settings > Failed Login Attempt Limit) is set to "Automatic": it uses the server connection (REMOTE_ADDR), and only trusts a header when the request comes through Cloudflare or the site's own load balancer. If your site is behind another proxy or CDN, choose the header your proxy sets in that setting.

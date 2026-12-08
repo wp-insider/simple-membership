@@ -152,8 +152,8 @@ class PayPalAccountGateway
     /**
      * verifies that a valid paypal account identifier is being used
      *
-     * @param string   $identifier
-     * @param Optional $string     $identifierType type of identifier supplied, default 'token'
+     * @param string $identifier
+     * @param string $identifierType type of identifier supplied, default 'token'
      *
      * @throws InvalidArgumentException
      */
@@ -164,7 +164,7 @@ class PayPalAccountGateway
                 'expected paypal account id to be set'
             );
         }
-        if (!preg_match('/^[0-9A-Za-z_-]+$/', $identifier)) {
+        if (Util::isInvalidPathSegment($identifier)) {
             throw new InvalidArgumentException(
                 $identifier . ' is an invalid paypal account ' . $identifierType . '.'
             );

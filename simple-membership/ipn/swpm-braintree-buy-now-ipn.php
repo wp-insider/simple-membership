@@ -104,10 +104,9 @@ class SwpmBraintreeBuyNowIpnHandler {
         }
 
         if (!$result->success) {
-            
-            
-            SwpmLog::log_simple_debug("Braintree transaction error occurred: " . $result->transaction->status . ", message: ".$result->getMessage."  , button ID: " . $button_id, false);
-            wp_die( wp_kses_post( "Braintree transaction error occurred: " . $result->transaction->status ));
+            $status = $result->transaction->status ?? 'unknown';
+            SwpmLog::log_simple_debug("Braintree transaction error occurred: " . $status . ", message: " . ($result->message ?? '') . ", button ID: " . $button_id, false);
+            wp_die( wp_kses_post( "Braintree transaction error occurred: " . $status ));
         } else {
 
             //Everything went ahead smoothly with the charge.
@@ -127,10 +126,11 @@ class SwpmBraintreeBuyNowIpnHandler {
             $ipn_data['last_name'] = sanitize_text_field($_POST['last_name']);
             $ipn_data['payer_email'] = filter_input(INPUT_POST, 'member_email', FILTER_SANITIZE_EMAIL);
             $ipn_data['membership_level'] = $membership_level_id;
+            $ipn_data['payment_button_id'] = $button_cpt->ID;
             $ipn_data['txn_id'] = $txn_id;
             $ipn_data['subscr_id'] = $txn_id;
             $ipn_data['swpm_id'] = $swpm_id;
-            $ipn_data['ip'] = $custom_var['user_ip'];
+            $ipn_data['ip'] = $custom_var['user_ip'] ?? '';
             $ipn_data['custom'] = $custom;
             $ipn_data['gateway'] = 'braintree';
             $ipn_data['status'] = 'completed';

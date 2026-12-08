@@ -81,8 +81,8 @@ class SepaDirectDebitAccountGateway
     /**
      * Verifies that a valid sepa direct debit account identifier is being used
      *
-     * @param string   $identifier
-     * @param Optional string     $identifierType type of identifier supplied, default 'token'
+     * @param string  $identifier
+     * @param string  $identifierType type of identifier supplied, default 'token'
      *
      * @throws InvalidArgumentException
      */
@@ -91,6 +91,11 @@ class SepaDirectDebitAccountGateway
         if (empty($identifier)) {
             throw new InvalidArgumentException(
                 'expected SEPA direct debit account id to be set'
+            );
+        }
+        if (Util::isInvalidPathSegment($identifier)) {
+            throw new InvalidArgumentException(
+                $identifier . ' is an invalid SEPA direct debit account ' . $identifierType . '.'
             );
         }
     }

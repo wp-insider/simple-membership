@@ -148,7 +148,7 @@ class SwpmMembers extends WP_List_Table {
         $membership_level = absint( filter_input( INPUT_GET, 'membership_level', FILTER_SANITIZE_NUMBER_INT ) );
         $orderby = apply_filters( 'swpm_admin_members_table_orderby', filter_input( INPUT_GET, 'orderby' ) );
         $sortable = $this->get_sortable_columns();
-        $orderby = isset( $sortable[ $orderby ] ) ? $orderby : 'member_id';
+        $orderby = is_string( $orderby ) && isset( $sortable[ $orderby ] ) ? $orderby : 'member_id';
         $order = strtoupper( (string) filter_input( INPUT_GET, 'order' ) );
         $order = $order === 'ASC' ? 'ASC' : 'DESC';
         $totalitems = $wpdb->get_var( $wpdb->prepare(
@@ -456,8 +456,9 @@ class SwpmMembers extends WP_List_Table {
 		do_action( 'swpm_admin_end_user_delete_action', $id );
 
 		$swpm_user = SwpmMemberUtils::get_user_by_id( $id );
-		$user_name = $swpm_user->user_name;
-		self::delete_wp_user( $user_name ); //Deletes the WP User record
+		if ( isset( $swpm_user->user_name ) && $swpm_user->user_name !== '' ) {
+			self::delete_wp_user( $swpm_user->user_name ); //Deletes the WP User record
+		}
 		self::delete_swpm_user_by_id( $id ); //Deletes the SWPM record
 	}
 

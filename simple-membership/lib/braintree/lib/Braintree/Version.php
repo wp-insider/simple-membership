@@ -9,8 +9,8 @@ namespace Braintree;
 class Version
 {
     const MAJOR = 6;
-    const MINOR = 23;
-    const TINY = 0;
+    const MINOR = 40;
+    const TINY = 1;
 
     protected function __construct()
     {

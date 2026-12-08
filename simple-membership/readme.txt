@@ -197,7 +197,7 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 == Changelog ==
 
 = WIP =
-- Failed login attempt limit: while a visitor is locked out, a login with the correct password is now refused too, with the lockout message. Before, only a wrong password got the lockout message, so the lockout did not stop password guessing.
+- Failed login attempt limit: while a visitor is locked out, a login with the correct password is now refused too, with the lockout message. Before, only a wrong password got the lockout message, so the lockout did not stop password guessing. Thanks to Ief (iefken).
 - PayPal Standard subscriptions: a subscription signup now has to match the button (amount, currency, billing period, number of payments and trial) before the member account is created. The subscribe form can be changed in the browser, so a signup with, for example, a lower amount or an added free trial could create a paid member before.
 - PayPal Standard payments (Buy Now and subscription payments) are now also checked for the button's currency, not only the amount.
 - PayPal checkout (new API): the order ID and subscription ID sent by the browser are now checked before they are used, and encoded in the PayPal API requests. A changed ID could make a paid order or subscription be applied again to another account, or send the PayPal API request to another address.

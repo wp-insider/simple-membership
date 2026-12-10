@@ -8,6 +8,7 @@ Only raise one again if a change makes it worse than described in its file (for 
 |---|---|---|
 | [The member ID in the checkout's custom field is not tied to the logged-in member](checkout-member-id.md) | Payments (all gateways) | 2026-11-23 |
 | [Automatic IP detection trusts X-Forwarded-For from any private address](automatic-ip-private-proxy.md) | Visitor IP / failed login limit | 2026-12-06 |
+| [A membership level can have the Administrator role, and a payment for it gives that role](admin-role-level.md) | Membership levels / WordPress roles | 2026-11-14 |
 | [PayPal Standard: a notice that can't be confirmed with PayPal is not resent](paypal-standard-ipn-verification-failure.md) | Payments (PayPal Standard) | 2026-12-08 |
 
 ## Adding an issue

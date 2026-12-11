@@ -209,6 +209,9 @@
     width: 95%;
     position: relative;
 }
+.swpm-registration-widget-form select{
+    width: 95%; /* same width as the text fields (like the edit profile form) */
+}
 #swpm-accept-terms{
     position: relative;/* needed for the validation message positioning */
 }

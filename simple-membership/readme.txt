@@ -202,6 +202,7 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 - PayPal Standard payments (Buy Now and subscription payments) are now also checked for the button's currency, not only the amount.
 - PayPal checkout (new API): the order ID and subscription ID sent by the browser are now checked before they are used, and encoded in the PayPal API requests. A changed ID could make a paid order or subscription be applied again to another account, or send the PayPal API request to another address.
 - PayPal checkout (new API) Buy Now: a capture that PayPal did not complete (for example, an order that was already captured) is now treated as a failed payment.
+- Payment button block with a Stripe Buy Now or Stripe Subscription button: the page address in the button's script now has its square brackets encoded. Before, a visitor could put a shortcode in the page address, and WordPress would run it when showing the block.
 - Updated the Braintree PHP SDK to version 6.40.1.
 - Fixed PHP warnings and deprecation notices that could appear when opening the members list with its default sorting or deleting a member whose record was already gone or had no username.
 - Fixed a PHP deprecation notice when displaying the country dropdown for a member with no saved country.

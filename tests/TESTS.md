@@ -106,7 +106,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - Subscriptions: a used subscription ID with `#1` is rejected like the plain ID; a subscription ID with a path makes no PayPal request; a valid ID is still accepted.
 - The PayPal API addresses encode the ID (get and cancel a subscription, get and capture an order).
 
-**The current page address and the payment button block** (test-current-page-url-brackets.php, from the 2026-12 Patchstack report on 4.9.1; fails until the fix is applied)
+**The current page address and the payment button block** (test-current-page-url-brackets.php, from the 2026-12 Patchstack report on 4.9.1)
 - `get_current_page_url()` encodes `[` and `]` as `%5B` / `%5D` on the default port, with HTTPS, on another port and from `SCRIPT_URI`; a normal address is unchanged.
 - A page with the payment button block for a Stripe Buy Now or Stripe subscription button, opened with `?x=[shortcode]`, doesn't run that shortcode, and the button's script has the encoded address.
 - With a normal request the block shows the button with the page address, and the button's own script keeps its brackets.

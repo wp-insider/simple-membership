@@ -237,7 +237,7 @@ class SwpmMiscUtils {
 			$pageURL = $_SERVER['SCRIPT_URI'];
             $pageURL = str_replace(':443', '', $pageURL);//remove any port number from the URL value (some hosts include the port number with this).
 			$pageURL = apply_filters( 'swpm_get_current_page_url_filter', $pageURL );
-			return $pageURL;
+			return self::encode_url_brackets( $pageURL );
 		}
 
 		//Check if 'SERVER_NAME' is set. If not, try get the URL from WP.
@@ -247,7 +247,7 @@ class SwpmMiscUtils {
 				//Try to get the URL from WP
 				$pageURL = home_url( add_query_arg( array(), $wp->request ) );
 				$pageURL = apply_filters( 'swpm_get_current_page_url_filter', $pageURL );
-				return $pageURL;				
+				return self::encode_url_brackets( $pageURL );
 			}
 		}
 
@@ -265,10 +265,22 @@ class SwpmMiscUtils {
 		//Clean any known port numbers from the URL (some hosts may include these port numbers).
 		$pageURL = str_replace(':8080', '', $pageURL);
 		
-		//Trigger filter 
+		//Trigger filter
 		$pageURL = apply_filters( 'swpm_get_current_page_url_filter', $pageURL );
 
-		return $pageURL;
+		return self::encode_url_brackets( $pageURL );
+	}
+
+	/**
+	 * Encodes the square brackets of a URL as %5B and %5D (the same address for a browser and for PHP's $_GET).
+	 * The current page URL comes from the request (the visitor can put any text in it). A raw "[" or "]" in it could be read as a
+	 * shortcode when the URL is printed in content that WordPress runs the shortcodes of (example: a payment button block).
+	 *
+	 * @param string $url The URL.
+	 * @return string The URL without raw square brackets.
+	 */
+	public static function encode_url_brackets( $url ) {
+		return str_replace( array( '[', ']' ), array( '%5B', '%5D' ), (string) $url );
 	}
 
 	/**

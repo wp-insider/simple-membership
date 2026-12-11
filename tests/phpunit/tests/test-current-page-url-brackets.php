@@ -27,6 +27,16 @@ class Test_Current_Page_Url_Brackets extends WP_UnitTestCase {
 		$_SERVER['SERVER_PORT'] = '80';
 		$_SERVER['REMOTE_ADDR'] = '192.0.2.10';
 
+		//The Stripe button view is loaded once (include_once) and adds its filters then. The test library removes the filters
+		//added during a test, so add them again for each test (a real page view loads the view and its filters every time).
+		include_once SIMPLE_WP_MEMBERSHIP_PATH . 'views/payments/payment-gateway/stripe_sca_button_shortcode_view.php';
+		if ( ! has_filter( 'swpm_payment_button_shortcode_for_stripe_sca_buy_now', 'swpm_render_stripe_sca_buy_now_button_sc_output' ) ) {
+			add_filter( 'swpm_payment_button_shortcode_for_stripe_sca_buy_now', 'swpm_render_stripe_sca_buy_now_button_sc_output', 10, 2 );
+		}
+		if ( ! has_filter( 'swpm_payment_button_shortcode_for_stripe_sca_subscription', 'swpm_render_stripe_sca_subscription_button_sc_output' ) ) {
+			add_filter( 'swpm_payment_button_shortcode_for_stripe_sca_subscription', 'swpm_render_stripe_sca_subscription_button_sc_output', 10, 2 );
+		}
+
 		$this->canary_runs = 0;
 		$test              = $this;
 		add_shortcode(

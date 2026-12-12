@@ -206,6 +206,7 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 - Updated the Braintree PHP SDK to version 6.40.1.
 - Fixed PHP warnings and deprecation notices that could appear when opening the members list with its default sorting or deleting a member whose record was already gone or had no username.
 - Fixed a PHP deprecation notice when displaying the country dropdown for a member with no saved country.
+- Registration form: drop-down fields added to the form now have the same width as the text fields, like on the edit profile form. Thanks to Th0masL for the PR.
 
 = 4.9.3 =
 - The visitor's IP address can no longer be faked with request headers. Before, the Client-IP and X-Forwarded-For headers were always used first, and a visitor can send any value in them (for example, to avoid the failed login attempt limit). The new "Visitor IP Address Source" setting (Settings > Advanced Settings > Failed Login Attempt Limit) is set to "Automatic": it uses the server connection (REMOTE_ADDR), and only trusts a header when the request comes through Cloudflare or the site's own load balancer. If your site is behind another proxy or CDN, choose the header your proxy sets in that setting.

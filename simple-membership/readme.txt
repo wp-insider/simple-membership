@@ -5,7 +5,7 @@ Tags: member, members, members only, membership, memberships, register, WordPres
 Requires at least: 6.0
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 4.9.3
+Stable tag: 4.9.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -196,7 +196,7 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 
 == Changelog ==
 
-= WIP =
+= 4.9.4 =
 - Failed login attempt limit: while a visitor is locked out, a login with the correct password is now refused too, with the lockout message. Before, only a wrong password got the lockout message, so the lockout did not stop password guessing. Thanks to Ief (iefken).
 - PayPal Standard subscriptions: a subscription signup now has to match the button (amount, currency, billing period, number of payments and trial) before the member account is created. The subscribe form can be changed in the browser, so a signup with, for example, a lower amount or an added free trial could create a paid member before.
 - PayPal Standard payments (Buy Now and subscription payments) are now also checked for the button's currency, not only the amount.

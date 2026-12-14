@@ -10,6 +10,8 @@ Anonymized copies of real PayPal Standard IPN messages (the "Post string" line o
 | `subscr-payment-live.txt` | Live PayPal, 2026-11-22 | First payment of that subscription (`txn_type=subscr_payment`). PayPal sent it about 8 seconds before the signup. |
 | `subscr-refund-live.txt` | Live PayPal, 2026-11-22 | Full refund of that first payment (`payment_status=Refunded`, `reason_code=refund`, no `txn_type`). The handler marked the payment as refunded and set the member to inactive. |
 | `subscr-cancel-live.txt` | Live PayPal, 2026-11-22 | Cancellation of that subscription (`txn_type=subscr_cancel`), sent after the refund. The member was kept (duration level), and the agreement record's `subscr_status` was set to `canceled`. |
+| `subscr-signup-unlimited-live.txt` | Live PayPal, 2026-12-14 | Subscription signup, 1.00 a day, unlimited payments (PayPal sends no `recur_times`), no trial. Bought logged out, so `custom` has no `swpm_id`. The test button needs a 1-day billing cycle and an empty number of payments. |
+| `subscr-payment-unlimited-live.txt` | Live PayPal, 2026-12-14 | First payment of that subscription. PayPal sent it about 8 seconds before the signup. |
 
 ## Placeholders
 

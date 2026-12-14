@@ -759,5 +759,18 @@ check( "A Buy Now payment in another currency than the button's is rejected", 0 
 send_ipn( array( '{PAYER_EMAIL}' => rawurlencode( 'currency-subpay@example.com' ), '{CURRENCY}' => 'JPY', '{BUTTON_ID}' => $sub_button, '{LEVEL_ID}' => $level_id, '{SUBSCR_ID}' => 'I-E2E-CURRENCY-PAY', '{TXN_ID}' => 'E2E-CURRENCY-SUBPAY-1' ), 'subscr-payment-live.txt' );
 check( "A subscription payment in another currency than the button's is not recorded", 0 === txn_count( 'E2E-CURRENCY-SUBPAY-1' ) );
 
+//48. A subscription with unlimited payments (PayPal sends no recur_times) by a logged-out buyer, in the order PayPal sent it: the first payment, then the signup.
+$unlimited_values = array( '{PAYER_EMAIL}' => rawurlencode( 'unlimited-sub@example.com' ), '{BUTTON_ID}' => (string) $ids['unlimited_sub_button_id'], '{LEVEL_ID}' => $level_id, '{SUBSCR_ID}' => 'I-E2E-UNLIMITED' );
+send_ipn( array_merge( $unlimited_values, array( '{TXN_ID}' => 'E2E-UNLIMITED-SUBPAY-1' ) ), 'subscr-payment-unlimited-live.txt' );
+check( 'The first payment of a subscription with unlimited payments is recorded', 1 === txn_count( 'E2E-UNLIMITED-SUBPAY-1' ) );
+send_ipn( $unlimited_values, 'subscr-signup-unlimited-live.txt' );
+$unlimited_member = (string) member_id_by_email( 'unlimited-sub@example.com' );
+check( 'A subscription signup with unlimited payments creates the member, with the subscription ID', '' !== $unlimited_member && 'I-E2E-UNLIMITED' === member_value( $unlimited_member, 'subscr_id' ) );
+check( 'The agreement record of a subscription with unlimited payments has the new member ID', '' !== $unlimited_member && $unlimited_member === (string) txn_meta( 'ppstd-sub-I-E2E-UNLIMITED', 'member_id' ) );
+
+//49. A number of payments added to the button with unlimited payments.
+send_ipn( array_merge( $unlimited_values, array( '{PAYER_EMAIL}' => rawurlencode( 'unlimited-limited@example.com' ), '{SUBSCR_ID}' => 'I-E2E-UNLIMITED-LIMITED', 'recurring=1&' => 'recurring=1&recur_times=2&' ) ), 'subscr-signup-unlimited-live.txt' );
+check( 'A subscription signup with a number of payments on a button with unlimited payments creates no member', $signup_rejected( 'unlimited-limited@example.com', 'I-E2E-UNLIMITED-LIMITED' ) );
+
 echo "\n" . ( 0 === $failures ? 'All endpoint tests passed.' : "{$failures} endpoint test(s) failed." ) . "\n";
 exit( 0 === $failures ? 0 : 1 );

@@ -70,6 +70,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 **PayPal Standard: the subscription terms and the currency** (signup and payment fixtures changed the way a buyer can change the subscribe form; from the 2026-12-07 security report, part 1)
 - A subscription signup must match the button: a lower amount, another currency, a longer billing period, fewer payments, a trial the button doesn't have, a cheaper or longer trial create no member and no agreement record. A lower amount with another member's ID in the custom field doesn't change that member.
 - A signup with the button's paid trial is accepted.
+- A subscription with unlimited payments (its own live fixtures, bought logged out; PayPal sends no `recur_times`): the first payment is recorded, and the signup creates the member and the agreement record. A signup with a number of payments added is rejected.
 - A Buy Now payment and a subscription payment in another currency than the button's are rejected.
 
 **Admin roles: delegated managers** (the "Admin Dashboard Access Permission" setting is lowered to Contributors, like in the two Wordfence privilege escalation reports; the tests log in and submit the dashboard forms)

@@ -192,6 +192,7 @@ $member_current_expiry_date = SwpmMemberUtils::get_formatted_expiry_date_by_user
     echo '<a class="button" style="color:red;font-weight:bold;" href="' . esc_url( $member_delete_url ) . '" onclick="return confirm(\'Are you sure you want to delete this user profile?\')">' . esc_html__( 'Delete User Profile', 'simple-membership' ) . '</a>';
     echo '<p class="description">' . esc_html__( 'Use this button to permanently delete this user profile.', 'simple-membership' ) . '</p>';
     echo '</div>';
+    echo '</div>'; //End of .swpm-admin-delete-user-profile-link
 
     //Manual account approval button.
     if ( strtolower( $account_state ) == 'pending' ) {
@@ -206,7 +207,10 @@ $member_current_expiry_date = SwpmMemberUtils::get_formatted_expiry_date_by_user
         echo '<p class="description">' . esc_html__( 'Use this button to approve this user profile. See the ', 'simple-membership' ) . '<a href="https://simple-membership-plugin.com/manually-approve-members-membership-site" target="_blank">' . esc_html__( 'manual approval documentation', 'simple-membership' ) . '</a>.</p>';
         echo '</div>';
         echo '</form>';
+        echo '</div>';
     }
+
+    echo '</div>'; //End of additional actions section.
     ?>
 </div>
 <script>

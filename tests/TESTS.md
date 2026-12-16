@@ -70,7 +70,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 **PayPal Standard: the subscription terms and the currency** (signup and payment fixtures changed the way a buyer can change the subscribe form; from the 2026-12-07 security report, part 1)
 - A subscription signup must match the button: a lower amount, another currency, a longer billing period, fewer payments, a trial the button doesn't have, a cheaper or longer trial create no member and no agreement record. A lower amount with another member's ID in the custom field doesn't change that member.
 - A signup with the button's paid trial is accepted.
-- A subscription with unlimited payments (its own live fixtures, bought logged out; PayPal sends no `recur_times`): the first payment is recorded, and the signup creates the member and the agreement record. A signup with a number of payments added is rejected.
+- A subscription with unlimited payments (its own live fixtures, bought logged out; PayPal sends no `recur_times`): the first payment is recorded, and the signup creates the member and the agreement record. A signup with a number of payments added is rejected. A renewal payment is recorded with the member's ID, updates the access start date and activates an expired member.
 - A Buy Now payment and a subscription payment in another currency than the button's are rejected.
 
 **Admin roles: delegated managers** (the "Admin Dashboard Access Permission" setting is lowered to Contributors, like in the two Wordfence privilege escalation reports; the tests log in and submit the dashboard forms)
@@ -173,7 +173,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 ## Not covered yet (ideas for new tests)
 
 Payments
-- PayPal Standard subscriptions: a new buyer's signup and the paid registration link, renewal payments, a paid trial (also with a translated agreement status), partial refunds, eot. The signup, first payment, refund and cancel fixtures are in [fixtures/paypal-ipn/](fixtures/paypal-ipn/); the others need captured IPNs.
+- PayPal Standard subscriptions: the paid registration link after a new buyer's signup, a real trial signup (the trial tests add the trial to a signup without one), a translated agreement status, partial refunds, eot. The signup, payment, refund and cancel fixtures are in [fixtures/paypal-ipn/](fixtures/paypal-ipn/); the others need captured IPNs.
 - PayPal PPCP: the rest of the checkout (onApprove creating a new member; the subscription validation and the Buy Now capture are covered), the webhooks, refunds (with faked PayPal API answers).
 - Stripe: the checkout session and the return to the site after the first payment; partial refunds over the webhook.
 - Braintree.

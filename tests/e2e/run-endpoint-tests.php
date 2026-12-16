@@ -772,5 +772,12 @@ check( 'The agreement record of a subscription with unlimited payments has the n
 send_ipn( array_merge( $unlimited_values, array( '{PAYER_EMAIL}' => rawurlencode( 'unlimited-limited@example.com' ), '{SUBSCR_ID}' => 'I-E2E-UNLIMITED-LIMITED', 'recurring=1&' => 'recurring=1&recur_times=2&' ) ), 'subscr-signup-unlimited-live.txt' );
 check( 'A subscription signup with a number of payments on a button with unlimited payments creates no member', $signup_rejected( 'unlimited-limited@example.com', 'I-E2E-UNLIMITED-LIMITED' ) );
 
+//50. A renewal payment of the subscription of test 48, for an expired member. PayPal's renewal IPN has the same fields as the first payment, with a new txn_id.
+$db->query( "UPDATE {$prefix}swpm_members_tbl SET subscription_starts = '2020-01-01', account_state = 'expired' WHERE member_id = " . (int) $unlimited_member );
+send_ipn( array_merge( $unlimited_values, array( '{TXN_ID}' => 'E2E-UNLIMITED-SUBPAY-2' ) ), 'subscr-payment-unlimited-live.txt' );
+check( 'A PayPal Standard renewal payment is recorded with the member ID of the subscription', '' !== $unlimited_member && 1 === txn_count( 'E2E-UNLIMITED-SUBPAY-2' ) && $unlimited_member === (string) txn_meta( 'E2E-UNLIMITED-SUBPAY-2', 'member_id' ) );
+check( "A PayPal Standard renewal payment updates the member's access start date and activates the account", '2020-01-01' !== member_value( $unlimited_member, 'subscription_starts' ) && 'active' === member_value( $unlimited_member, 'account_state' ) );
+check( 'A PayPal Standard renewal payment creates no other member', 1 === member_count_by_email( 'unlimited-sub@example.com' ) );
+
 echo "\n" . ( 0 === $failures ? 'All endpoint tests passed.' : "{$failures} endpoint test(s) failed." ) . "\n";
 exit( 0 === $failures ? 0 : 1 );

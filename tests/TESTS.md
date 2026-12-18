@@ -155,6 +155,10 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - Activating a member that wasn't expired keeps its role.
 - A role with admin powers (administrator, or a custom role with manage_options or promote_users) is not offered or saved as the expiry role, and one saved before is never given to the user (from the 4.9.2 report). A custom role without admin powers still works.
 
+**Username check** (test-username-validation.php)
+- A username with an asterisk is refused by the server's check too (the browser's check refuses it since 4.5.8); an empty name and other characters are refused.
+- Letters, numbers and `. - _ @` are still accepted, and WordPress saves an accepted username unchanged (so the member record and the WP user keep the same username).
+
 ## Security scripts ([security/](security/))
 
 | Script | Checks |

@@ -56,6 +56,10 @@ class SwpmForm {
             $this->errors['user_name'] = SwpmUtils::_('Username contains invalid character');
             return;
         }
+        if (SwpmMemberUtils::is_user_name_too_long($user_name)) {
+            $this->errors['user_name'] = SwpmUtils::_('Username cannot be longer than 60 characters');
+            return;
+        }
         $saned = sanitize_text_field($user_name);
         
         $result = $wpdb->get_var($wpdb->prepare("SELECT count(member_id) FROM {$wpdb->prefix}swpm_members_tbl WHERE user_name= %s", wp_strip_all_tags($saned)));

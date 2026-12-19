@@ -409,6 +409,12 @@ class SwpmMemberUtils {
 		return preg_match( '/^[a-zA-Z0-9.\-_@]+$/', $user_name ) == 1;
 	}
 
+	public static function is_user_name_too_long( $user_name ) {
+		//WordPress refuses a user login longer than 60 characters (wp_insert_user(): 'user_login_too_long').
+		//The member record is saved before the WP user is created, so a longer name would leave a member without a WP user.
+		return mb_strlen( $user_name ) > 60;
+	}
+
         public static function check_and_die_if_email_belongs_to_admin_user( $email_to_check ){
 			//Check if the email belongs to an existing wp user account.
 			$wp_user_id = email_exists( $email_to_check );

@@ -117,6 +117,10 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - A visitor doesn't see the manual excerpt of a protected post through `get_the_excerpt()` or the REST API (`excerpt.rendered`).
 - Comments and manual excerpts of unprotected posts are still shown; the auto excerpt of a protected post stays the protection message.
 
+**Latest Posts block** (test-latest-posts-block.php, from the 2026-12 report on 4.9.4)
+- A visitor doesn't see the content of a protected post in the core Latest Posts block, in full content mode or excerpt mode; an unprotected post in the same block is still shown.
+- `post_password_required()` is unchanged after the block has rendered (the filter is only on while the block renders).
+
 **Refunds** (test-refunds.php)
 - A full refund marks the transaction Refunded; partial refunds add up to a full refund.
 - A repeated notification isn't counted twice; a late partial notification doesn't undo a full refund.

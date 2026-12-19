@@ -78,6 +78,8 @@ class SimpleWpMembership {
         add_filter('get_comment_text', array(&$this, 'filter_comment'), 10, 2);//Also covers the comments feed (comment_text_rss) and other callers of get_comment_text().
         add_filter('get_comment_excerpt', array(&$this, 'filter_comment_excerpt'), 10, 3);//Used by the Latest Comments block and comment_excerpt().
         add_filter('get_the_excerpt', array(&$this, 'filter_excerpt'), 20, 2);//Manual excerpts (REST API, feeds, Post Excerpt block). Runs after wp_trim_excerpt (priority 10).
+        add_filter('render_block_data', array(&$this, 'latest_posts_block_before_render'), 10, 1);//Latest Posts block in full content mode prints the raw post_content (no the_content filter).
+        add_filter('render_block', array(&$this, 'latest_posts_block_after_render'), 10, 2);
         add_filter('comment_form_defaults', array('SwpmCommentFormRelated', 'customize_comment_fields'));
         add_filter('wp_get_attachment_url', array(&$this, 'filter_attachment_url'), 10, 2);
         add_filter('wp_get_attachment_metadata', array(&$this, 'filter_attachment'), 10, 2);
@@ -924,6 +926,48 @@ class SimpleWpMembership {
         }
         $acl = SwpmAccessControl::get_instance();
         return $acl->filter_post($post, $excerpt);
+    }
+
+    /*
+     * The core Latest Posts block, in full content mode, prints the raw post_content without the the_content filter.
+     * It checks post_password_required() for each post (full content and excerpt) and shows "This content is password protected." when it is true.
+     * So while this block renders, post_password_required() is true for the posts this visitor can't read.
+     */
+    public function latest_posts_block_before_render($parsed_block) {
+        if (!is_array($parsed_block) || !isset($parsed_block['blockName']) || 'core/latest-posts' !== $parsed_block['blockName']) {
+            return $parsed_block;
+        }
+        $attrs = isset($parsed_block['attrs']) && is_array($parsed_block['attrs']) ? $parsed_block['attrs'] : array();
+        //Excerpt mode too: its auto excerpt runs the_content with the page's global $post, not the listed post.
+        if (!empty($attrs['displayPostContent'])) {
+            add_filter('post_password_required', array(&$this, 'latest_posts_block_hide_protected_post'), 10, 2);
+        }
+        return $parsed_block;
+    }
+
+    public function latest_posts_block_after_render($block_content, $block = array()) {
+        if (is_array($block) && isset($block['blockName']) && 'core/latest-posts' === $block['blockName']) {
+            remove_filter('post_password_required', array(&$this, 'latest_posts_block_hide_protected_post'), 10);
+        }
+        return $block_content;
+    }
+
+    public function latest_posts_block_hide_protected_post($required, $post = null) {
+        if ($required) {
+            return $required;
+        }
+        if (is_preview() || is_admin()) {
+            //Same as filter_content: no filtering for admin users on the admin side or in preview.
+            if ( current_user_can('administrator') ){
+                return $required;
+            }
+        }
+        $post = get_post($post);
+        if (!is_a($post, 'WP_Post')) {
+            return $required;
+        }
+        $acl = SwpmAccessControl::get_instance();
+        return !$acl->can_i_read_post($post);
     }
 
     public function filter_content($content) {

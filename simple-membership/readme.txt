@@ -198,6 +198,7 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 
 = WIP =
 - Fixed the Edit Member admin page on small screens (phones and tablets): the form fields and the "Save Data" button could not be clicked because some closing div tags were missing. Thanks to Mehmet Babul for reporting this.
+- The core Latest Posts block no longer shows the content of protected posts to visitors who can't access them (full content and excerpt modes). The block shows "This content is password protected." for those posts.
 
 = 4.9.4 =
 - Failed login attempt limit: while a visitor is locked out, a login with the correct password is now refused too, with the lockout message. Before, only a wrong password got the lockout message, so the lockout did not stop password guessing. Thanks to Ief (iefken).

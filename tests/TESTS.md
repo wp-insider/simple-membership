@@ -162,6 +162,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 **Username check** (test-username-validation.php)
 - A username with an asterisk is refused by the server's check too (the browser's check refuses it since 4.5.8); an empty name and other characters are refused.
 - Letters, numbers and `. - _ @` are still accepted, and WordPress saves an accepted username unchanged (so the member record and the WP user keep the same username).
+- A username longer than 60 characters is refused by the form (WordPress refuses such a login, and the member record would be left without a WP user); 60 characters are still accepted.
 
 ## Security scripts ([security/](security/))
 

@@ -47,6 +47,10 @@ class SwpmAjax {
             echo '[ "' . esc_attr($field_id) . '",false,"&chi;&nbsp;'. esc_html__( 'Name contains invalid character', 'simple-membership' ). '"]';
             exit;
         }
+        if (SwpmMemberUtils::is_user_name_too_long($field_value)){
+            echo '[ "' . esc_attr($field_id) . '",false,"&chi;&nbsp;'. esc_html__( 'Name cannot be longer than 60 characters', 'simple-membership' ). '"]';
+            exit;
+        }
         $table = $wpdb->prefix . "swpm_members_tbl";
         
         $exists = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}swpm_members_tbl WHERE user_name = %s", $field_value)) > 0;

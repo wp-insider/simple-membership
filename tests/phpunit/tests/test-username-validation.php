@@ -34,4 +34,29 @@ class Test_Username_Validation extends WP_UnitTestCase {
 			$this->assertFalse( SwpmMemberUtils::is_valid_user_name( $user_name ), 'An invalid username was accepted: ' . $user_name );
 		}
 	}
+
+	//WordPress refuses a login longer than 60 characters. The member record is saved before the WP user is created,
+	//so the form must refuse such a name first. Otherwise registration dies and leaves a member without a WP user.
+	public function test_wordpress_refuses_a_login_longer_than_60_characters() {
+		$result = wp_create_user( str_repeat( 'a', 61 ), 'Test-Password-123!', 'too-long@example.com' );
+		$this->assertWPError( $result );
+		$this->assertSame( 'user_login_too_long', $result->get_error_code() );
+	}
+
+	public function test_the_form_refuses_a_username_longer_than_60_characters() {
+		$_POST['user_name'] = str_repeat( 'a', 61 );
+		$_POST['email']     = 'too-long@example.com';
+		$form               = new SwpmForm( array( 'user_name' => '' ) );
+		unset( $_POST['user_name'], $_POST['email'] );
+		$this->assertFalse( $form->is_valid(), 'A 61-character username was accepted by the form.' );
+		$this->assertArrayHasKey( 'user_name', $form->get_errors() );
+	}
+
+	public function test_the_form_accepts_a_username_of_60_characters() {
+		$_POST['user_name'] = str_repeat( 'a', 60 );
+		$_POST['email']     = 'sixty@example.com';
+		$form               = new SwpmForm( array( 'user_name' => '' ) );
+		unset( $_POST['user_name'], $_POST['email'] );
+		$this->assertTrue( $form->is_valid(), 'A 60-character username was refused: ' . print_r( $form->get_errors(), true ) );
+	}
 }

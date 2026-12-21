@@ -57,7 +57,7 @@ class SwpmForm {
             return;
         }
         if (SwpmMemberUtils::is_user_name_too_long($user_name)) {
-            $this->errors['user_name'] = SwpmUtils::_('Username cannot be longer than 60 characters');
+            $this->errors['user_name'] = __('Username cannot be longer than 60 characters', 'simple-membership');
             return;
         }
         $saned = sanitize_text_field($user_name);

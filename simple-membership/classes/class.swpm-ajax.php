@@ -24,7 +24,7 @@ class SwpmAjax {
         
         $db_id = $wpdb->get_var($wpdb->prepare("SELECT member_id FROM {$wpdb->prefix}swpm_members_tbl WHERE email = %s AND user_name != ''", $field_value)) ;
         $exists = ($db_id > 0) && $db_id != $member_id;
-        echo '[ "' . esc_attr($field_id) . (($exists) ? '",false, "&chi;&nbsp;'.esc_html__( 'Already taken', 'simple-membership' ).'"]' : '",true, "&radic;&nbsp;'.esc_html__( 'Available', 'simple-membership' ). '"]'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Values are escaped; markup is a fixed JSON response for the validation engine.
+        echo '[ "' . esc_attr($field_id) . (($exists) ? '",false, "'.esc_html__( 'Already taken', 'simple-membership' ).'"]' : '",true, "&radic;&nbsp;'.esc_html__( 'Available', 'simple-membership' ). '"]'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Values are escaped; markup is a fixed JSON response for the validation engine.
         exit;
     }
 
@@ -40,21 +40,21 @@ class SwpmAjax {
         //return true (available) or false (not available) to skip the checks below, or null to keep them.
         $override = apply_filters( 'swpm_validate_user_name_ajax_override', null, $field_value, $field_id );
         if ( null !== $override ) {
-            echo '[ "' . esc_attr($field_id) . ( $override ? '",true,"&radic;&nbsp;'.esc_html__( 'Available', 'simple-membership' ). '"]' : '",false,"&chi;&nbsp;'. esc_html__( 'Already taken', 'simple-membership' ). '"]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Values are escaped; markup is a fixed JSON response for the validation engine.
+            echo '[ "' . esc_attr($field_id) . ( $override ? '",true,"&radic;&nbsp;'.esc_html__( 'Available', 'simple-membership' ). '"]' : '",false,"'. esc_html__( 'Already taken', 'simple-membership' ). '"]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Values are escaped; markup is a fixed JSON response for the validation engine.
             exit;
         }
         if (!SwpmMemberUtils::is_valid_user_name($field_value)){
-            echo '[ "' . esc_attr($field_id) . '",false,"&chi;&nbsp;'. esc_html__( 'Name contains invalid character', 'simple-membership' ). '"]';
+            echo '[ "' . esc_attr($field_id) . '",false,"'. esc_html__( 'Username contains invalid character', 'simple-membership' ). '"]';
             exit;
         }
         if (SwpmMemberUtils::is_user_name_too_long($field_value)){
-            echo '[ "' . esc_attr($field_id) . '",false,"&chi;&nbsp;'. esc_html__( 'Name cannot be longer than 60 characters', 'simple-membership' ). '"]';
+            echo '[ "' . esc_attr($field_id) . '",false,"'. esc_html__( 'Username cannot be longer than 60 characters', 'simple-membership' ). '"]';
             exit;
         }
         $table = $wpdb->prefix . "swpm_members_tbl";
         
         $exists = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}swpm_members_tbl WHERE user_name = %s", $field_value)) > 0;
-        echo '[ "' . esc_attr($field_id) . (($exists) ? '",false,"&chi;&nbsp;'. esc_html__( 'Already taken', 'simple-membership' ). '"]' : // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Values are escaped; markup is a fixed JSON response for the validation engine.
+        echo '[ "' . esc_attr($field_id) . (($exists) ? '",false,"'. esc_html__( 'Already taken', 'simple-membership' ). '"]' : // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Values are escaped; markup is a fixed JSON response for the validation engine.
             '",true,"&radic;&nbsp;'.esc_html__( 'Available', 'simple-membership' ). '"]');
         exit;
     }

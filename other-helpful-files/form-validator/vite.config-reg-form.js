@@ -21,7 +21,8 @@ export default defineConfig({
 				// output bundle files to plugin's folder
 				{
 					format: 'es',
-					entryFileNames: "sub/../../../../simple-membership/js/[name].js",
+					dir: "../../simple-membership/js",
+					entryFileNames: "[name].js",
 				},
 			]
 		},

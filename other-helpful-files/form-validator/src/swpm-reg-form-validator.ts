@@ -1,4 +1,4 @@
-import { string, object, literal, ZodType } from "zod";
+import { string, object, literal, ZodType } from "zod/v3";
 
 /**
  * Defining variables that would come from PHP.
@@ -38,9 +38,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     message: validationMsg?.username?.regex,
                 })
                 .min(4, { message: validationMsg?.username?.minLength })
+                .max(60, { message: validationMsg?.username?.maxLength })
                 .refine(
                     async function (value) {
-                        const usernameSchema = string().regex(
+                        const usernameSchema = string().max(60).regex(
                             /^(?=[a-zA-Z0-9.\-_@]+$)/
                         );
                         const parseResult = usernameSchema.safeParse(value);

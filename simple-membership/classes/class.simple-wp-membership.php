@@ -1047,6 +1047,7 @@ class SimpleWpMembership {
                 "invalid" => __("Invalid username", "simple-membership"),
                 "regex" => __("Usernames can only contain: letters, numbers and .-_@", "simple-membership"),
                 "minLength" => __("Minimum 4 characters required", "simple-membership"),
+                "maxLength" => __('Username cannot be longer than 60 characters', 'simple-membership'),
                 "exists" => __("Username already exists", "simple-membership"),
             ),
             "email" => array(

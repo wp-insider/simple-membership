@@ -66,7 +66,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - The level fields of a paid registration form, posted without the link's member ID and code, are rejected and create no member and no Editor WP user: for a buyer who has completed the registration, and for one who hasn't yet.
 - That buyer can still complete the paid registration with the link afterwards.
 - A level hash in the 4.9.4 format (HMAC of the level only, the hash buyers already have) is rejected.
-- Fails until the fix: the 6 rejection checks (tests 51 to 53). The completion check of test 52 passes before and after.
+- The paid form's level hash includes the member ID and the registration code (see SwpmUtils::get_paid_registration_level_hash()). Before that fix, the 6 rejection checks (tests 51 to 53) failed.
 
 **PayPal Standard: member ID (swpm_id) in the custom field** (Buy Now and subscription fixtures; the bad value is from the Patchstack stored XSS report)
 - A logged-in member's ID: Buy Now renews that member; a subscription's first payment and signup are recorded with that member ID and renew the member; no other member is created for the PayPal email.

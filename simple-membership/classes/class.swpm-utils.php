@@ -51,17 +51,57 @@ abstract class SwpmUtils {
 	/**
 	 * The signature of a membership level for the registration form (the swpm_level_hash form field): HMAC-SHA256 with the secret key.
 	 * The form submission is accepted only for the level it was signed for (see is_valid_registration_level_hash()).
+	 *
+	 * On a paid registration link (member_id and code in the URL), the form gets the signature of the paid member
+	 * (see get_paid_registration_level_hash()). Other forms get the public signature of the level.
+	 * So the level field of a paid registration form cannot be used to register more accounts on the paid level without the link.
+	 * Returns an empty string for a paid registration link that does not match a member who needs to complete the registration.
 	 */
 	public static function get_registration_level_hash( $level_id ) {
-		return hash_hmac( 'sha256', (string) $level_id, self::get_registration_level_key() );
+		if ( self::is_paid_registration() ) {
+			$paid_member = self::get_paid_member_info();
+			if ( empty( $paid_member ) ) {
+				return '';
+			}
+			return self::get_paid_registration_level_hash( $level_id, $paid_member );
+		}
+		return self::get_public_registration_level_hash( $level_id );
 	}
 
-	/** Checks the swpm_level_hash value of a registration form submission against the submitted level (constant-time comparison). */
+	/** The signature of a membership level for the public registration forms (free and level-specific forms). */
+	public static function get_public_registration_level_hash( $level_id ) {
+		return hash_hmac( 'sha256', 'public|' . absint( $level_id ), self::get_registration_level_key() );
+	}
+
+	/**
+	 * The signature of a membership level for the registration form of a paid member (the form of the paid registration link).
+	 * It includes the member ID and the registration code, so it is only valid with that member's link,
+	 * and no longer valid once the registration is completed (the code is then removed).
+	 * Returns an empty string when the member has no registration code.
+	 */
+	public static function get_paid_registration_level_hash( $level_id, $paid_member ) {
+		$paid_member = (object) $paid_member;
+		$member_id   = isset( $paid_member->member_id ) ? absint( $paid_member->member_id ) : 0;
+		$reg_code    = isset( $paid_member->reg_code ) && is_string( $paid_member->reg_code ) ? $paid_member->reg_code : '';
+		if ( empty( $member_id ) || '' === $reg_code ) {
+			return '';
+		}
+		return hash_hmac( 'sha256', 'paid|' . absint( $level_id ) . '|' . $member_id . '|' . $reg_code, self::get_registration_level_key() );
+	}
+
+	/**
+	 * Checks the swpm_level_hash value of a registration form submission against the submitted level (constant-time comparison).
+	 * On a paid registration link, only the signature of that paid member is accepted. Elsewhere, only the public signature.
+	 */
 	public static function is_valid_registration_level_hash( $level_id, $hash ) {
 		if ( ! is_string( $hash ) || '' === $hash ) {
 			return false;
 		}
-		return hash_equals( self::get_registration_level_hash( $level_id ), $hash );
+		$expected = self::get_registration_level_hash( $level_id );
+		if ( '' === $expected ) {
+			return false;
+		}
+		return hash_equals( $expected, $hash );
 	}
 
 	/*

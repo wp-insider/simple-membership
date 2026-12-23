@@ -204,6 +204,8 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 - The server-side username check now refuses the asterisk (*), like the registration form's browser check. WordPress removes the asterisk from usernames, so a registration posted without the browser check could create a member and a WP user with different usernames.
 - Usernames longer than 60 characters are now refused with an error message on the registration form and the admin add member form. WordPress doesn't allow a longer username, so the registration stopped with an error and left a member record without a WP user.
 - Thanks to Ief (iefken) for contributing the username check changes in this release.
+- The membership level signature of a paid registration form (the form of the "complete your registration" link) is now only valid with that member's link, and only until the registration is completed. Before, the same signature was accepted on a normal registration form, so it could be used to register more accounts on the paid level without paying.
+- Note: the signature of the registration forms has changed, so clear the cache of your site's pages after the update if you use a caching plugin.
 
 = 4.9.4 =
 - Failed login attempt limit: while a visitor is locked out, a login with the correct password is now refused too, with the lockout message. Before, only a wrong password got the lockout message, so the lockout did not stop password guessing. Thanks to Ief (iefken).

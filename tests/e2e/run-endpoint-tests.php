@@ -779,5 +779,35 @@ check( 'A PayPal Standard renewal payment is recorded with the member ID of the 
 check( "A PayPal Standard renewal payment updates the member's access start date and activates the account", '2020-01-01' !== member_value( $unlimited_member, 'subscription_starts' ) && 'active' === member_value( $unlimited_member, 'account_state' ) );
 check( 'A PayPal Standard renewal payment creates no other member', 1 === member_count_by_email( 'unlimited-sub@example.com' ) );
 
+echo "--- Registration form: the paid form's level hash (security report of 2026-12-23) ---\n";
+
+//The paid registration form (the link sent after the payment) has a level hash. Posted again without the link's member_id and code,
+//the registration was handled like a level-specific form, so one purchase gave any number of new accounts on the paid level.
+//The level-specific form of test 18 and the paid registrations of tests 23 and 52 must keep working.
+$no_new_editor = function ( $user_name ) {
+	return null === member_level_by_user_name( $user_name ) && ! wp_user_has_role( $user_name, 'editor' );
+};
+
+//51. The level fields of the paid form of test 23 (the buyer has completed the registration), posted again without the link.
+$response = submit_registration( $free_page, 'e2e_reg_reuse_used', $paid_fields );
+check( "The level hash of a used paid registration form, posted without the link, is rejected", false !== strpos( $response['body'], 'Security check failed for membership level validation' ) );
+check( "The level hash of a used paid registration form creates no member and no Editor WP user", $no_new_editor( 'e2e_reg_reuse_used' ) );
+
+//52. A buyer who hasn't completed the registration yet posts the paid form's level fields without the link, then completes the registration normally.
+$pending_paid_page   = $free_page . '&member_id=' . $ids['reg_paid_pending_member_id'] . '&code=' . $ids['reg_paid_pending_code'];
+$pending_paid_fields = registration_form_fields( $pending_paid_page );
+$response            = submit_registration( $free_page, 'e2e_reg_reuse_pending', $pending_paid_fields );
+check( "The level hash of a paid registration form, posted without the link, is rejected", false !== strpos( $response['body'], 'Security check failed for membership level validation' ) );
+check( "The level hash of a paid registration form creates no member and no Editor WP user", $no_new_editor( 'e2e_reg_reuse_pending' ) );
+submit_registration( $pending_paid_page, 'e2e_reg_paid_pending', $pending_paid_fields );
+check( "The buyer can still complete the paid registration with the link afterwards (Editor level and role)", 'e2e_reg_paid_pending' === member_value( $ids['reg_paid_pending_member_id'], 'user_name' ) && $editor === (string) member_value( $ids['reg_paid_pending_member_id'], 'membership_level' ) && wp_user_has_role( 'e2e_reg_paid_pending', 'editor' ) );
+
+//53. A level hash in the 4.9.4 format (HMAC-SHA256 of the level only, with the site's key): the hash every paid form showed until now.
+//Buyers already have these, so they must stop working (the key itself is not changed).
+$key      = trim( wp_cli( 'option get swpm_private_key_one' ) );
+$response = submit_registration( $free_page, 'e2e_reg_old_hmac', array( 'swpm_membership_level' => $editor, 'swpm_level_hash' => hash_hmac( 'sha256', $editor, $key ), 'level_identifier' => md5( $editor ) ) );
+check( 'A level hash in the 4.9.4 format (HMAC of the level only) is rejected', false !== strpos( $response['body'], 'Security check failed for membership level validation' ) );
+check( 'A level hash in the 4.9.4 format creates no member and no Editor WP user', $no_new_editor( 'e2e_reg_old_hmac' ) );
+
 echo "\n" . ( 0 === $failures ? 'All endpoint tests passed.' : "{$failures} endpoint test(s) failed." ) . "\n";
 exit( 0 === $failures ? 0 : 1 );

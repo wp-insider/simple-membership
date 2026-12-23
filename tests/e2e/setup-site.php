@@ -149,6 +149,8 @@ $reg_admin_page_id   = swpm_e2e_registration_page( 'E2E Administrator Registrati
 
 //A paid Editor level member who still needs to complete the registration (the link sent after the payment).
 $reg_paid_member_id = swpm_e2e_member( array( 'email' => 'paid-complete@example.com', 'reg_code' => md5( 'e2e-paid-complete' ) ), $reg_editor_level_id );
+//A second paid Editor level buyer who still needs to complete the registration (the 2026-12-23 report: the paid form's level hash reused without the link).
+$reg_paid_pending_member_id = swpm_e2e_member( array( 'email' => 'paid-pending@example.com', 'reg_code' => md5( 'e2e-paid-pending' ) ), $reg_editor_level_id );
 
 //A PayPal Standard subscription button (19.95 a month, 2 payments, no trial), like the one used for the subscription fixtures.
 $sub_button_id = wp_insert_post(
@@ -280,6 +282,8 @@ echo "\n" . wp_json_encode(
 		'reg_admin_page_id'       => $reg_admin_page_id,
 		'reg_paid_member_id'      => $reg_paid_member_id,
 		'reg_paid_code'           => md5( 'e2e-paid-complete' ),
+		'reg_paid_pending_member_id' => $reg_paid_pending_member_id,
+		'reg_paid_pending_code'      => md5( 'e2e-paid-pending' ),
 		'sub_button_id'           => (int) $sub_button_id,
 		'trial_sub_button_id'     => (int) $trial_sub_button_id,
 		'unlimited_sub_button_id' => (int) $unlimited_sub_button_id,

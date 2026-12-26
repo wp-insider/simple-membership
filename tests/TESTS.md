@@ -113,6 +113,12 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - Subscriptions: a used subscription ID with `#1` is rejected like the plain ID; a subscription ID with a path makes no PayPal request; a valid ID is still accepted.
 - The PayPal API addresses encode the ID (get and cancel a subscription, get and capture an order).
 
+**PayPal PPCP subscription checkout: the amount and currency saved** (test-ppcp-subscription-amount.php; runs the whole onApprove request for an existing member, with the sandbox answers in [fixtures/paypal-ppcp/](../fixtures/paypal-ppcp/); from the 2026-12-26 security report on 4.9.5)
+- A normal checkout saves the amount paid (22 USD) on the payment record and passes it, with the currency, to the `swpm_payment_ipn_processed` hook.
+- When the browser sends another amount (10000) or currency (JPY), the checkout still succeeds, but the payment record and the hook get PayPal's amount and currency.
+- A free trial checkout (nothing paid) with an amount from the browser saves 0 and passes 0 to the hook.
+- Fails until the fix: the changed amount, changed currency and free trial tests. The normal checkout test passes before and after. A paid trial case needs a captured sandbox answer (not in the fixtures yet).
+
 **The current page address and the payment button block** (test-current-page-url-brackets.php, from the 2026-12 Patchstack report on 4.9.1)
 - `get_current_page_url()` encodes `[` and `]` as `%5B` / `%5D` on the default port, with HTTPS, on another port and from `SCRIPT_URI`; a normal address is unchanged.
 - A page with the payment button block for a Stripe Buy Now or Stripe subscription button, opened with `?x=[shortcode]`, doesn't run that shortcode, and the button's script has the encoded address.
@@ -189,7 +195,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 
 Payments
 - PayPal Standard subscriptions: the paid registration link after a new buyer's signup, a real trial signup (the trial tests add the trial to a signup without one), a translated agreement status, partial refunds, eot. The signup, payment, refund and cancel fixtures are in [fixtures/paypal-ipn/](fixtures/paypal-ipn/); the others need captured IPNs.
-- PayPal PPCP: the rest of the checkout (onApprove creating a new member; the subscription validation and the Buy Now capture are covered), the webhooks, refunds (with faked PayPal API answers).
+- PayPal PPCP: the rest of the checkout (onApprove creating a new member; the subscription validation, the saved subscription amount for an existing member and the Buy Now capture are covered), the webhooks, refunds (with faked PayPal API answers).
 - Stripe: the checkout session and the return to the site after the first payment; partial refunds over the webhook.
 - Braintree.
 - The checkout's swpm_id custom value comes from the browser. An invalid value is ignored (covered). A valid ID of another member is accepted, by design (see [known-issues/checkout-member-id.md](../known-issues/checkout-member-id.md)), so it has no test.

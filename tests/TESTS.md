@@ -117,7 +117,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - A normal checkout saves the amount paid (22 USD) on the payment record and passes it, with the currency, to the `swpm_payment_ipn_processed` hook.
 - When the browser sends another amount (10000) or currency (JPY), the checkout still succeeds, but the payment record and the hook get PayPal's amount and currency.
 - A free trial checkout (nothing paid) with an amount from the browser saves 0 and passes 0 to the hook.
-- Fails until the fix: the changed amount, changed currency and free trial tests. The normal checkout test passes before and after. A paid trial case needs a captured sandbox answer (not in the fixtures yet).
+- The fix takes the amount and currency from the PayPal API answer after the validation (`verified_payment_info`); before it, the changed amount, changed currency and free trial tests failed. A paid trial case needs a captured sandbox answer (not in the fixtures yet).
 
 **The current page address and the payment button block** (test-current-page-url-brackets.php, from the 2026-12 Patchstack report on 4.9.1)
 - `get_current_page_url()` encodes `[` and `]` as `%5B` / `%5D` on the default port, with HTTPS, on another port and from `SCRIPT_URI`; a normal address is unchanged.

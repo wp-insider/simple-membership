@@ -11,6 +11,9 @@ class SWPM_PayPal_Button_Sub_Ajax_Hander {
 	//The trial info of the checkout, from the PayPal API data (set when the validation passes).
 	public $verified_trial_info = array();
 
+	//The amount and currency of the checkout's payment, from the PayPal API data (set when the validation passes).
+	public $verified_payment_info = array();
+
 	public function __construct() {
 		//Handle it at 'wp_loaded' since custom post types will also be available at that point.
 		add_action( 'wp_loaded', array(&$this, 'setup_ajax_request_actions' ) );
@@ -249,6 +252,9 @@ class SWPM_PayPal_Button_Sub_Ajax_Hander {
 		unset( $this->ipn_data['is_trial_txn'], $this->ipn_data['trial_amount'] );
 		$this->ipn_data = array_merge( $this->ipn_data, $this->verified_trial_info );
 
+		//Use the amount and currency from the PayPal API data too. The browser data can be changed by the buyer.
+		$this->ipn_data = array_merge( $this->ipn_data, $this->verified_payment_info );
+
 		//Process the IPN data array
 		SwpmLog::log_simple_debug( 'Validation passed. Going to create/update member account and save transaction data.', true );
 		SWPM_PayPal_Utility_IPN_Related::create_membership_and_save_txn_data( $data, $txn_data, $this->ipn_data );
@@ -317,7 +323,7 @@ class SWPM_PayPal_Button_Sub_Ajax_Hander {
 		$ipn['payment_status'] = __('subscription created', 'simple-membership');
 		$ipn['subscription_status'] = isset($txn_data['status']) ? sanitize_text_field($txn_data['status']) : '';//Can be used to check if the subscription is active or not (in the webhook handler)
 
-		//Amount and currency.
+		//Amount and currency. These values are from the browser data. They are replaced by the PayPal API data after the validation.
 		$ipn['mc_gross'] = isset($txn_data['billing_info']['last_payment']['amount']['value']) ? sanitize_text_field($txn_data['billing_info']['last_payment']['amount']['value']) : 0;
 		$ipn['mc_currency'] = isset($txn_data['billing_info']['last_payment']['amount']['currency_code']) ? sanitize_text_field($txn_data['billing_info']['last_payment']['amount']['currency_code']) : '';
 		if( $this->is_trial_payment( $billing_info )){
@@ -531,6 +537,12 @@ class SWPM_PayPal_Button_Sub_Ajax_Hander {
 		}
 
 		//All good. The data is valid.
+
+		//The payment of this checkout, from the PayPal API data (not the browser data). A free trial has no payment, so the amount is 0.
+		$this->verified_payment_info = array(
+			'mc_gross'    => isset( $billing_info['last_payment']['amount']['value'] ) ? sanitize_text_field( $billing_info['last_payment']['amount']['value'] ) : 0,
+			'mc_currency' => isset( $billing_info['last_payment']['amount']['currency_code'] ) ? sanitize_text_field( $billing_info['last_payment']['amount']['currency_code'] ) : '',
+		);
 
 		//The trial info of this checkout, from the PayPal API data (not the browser data). The subscription's plan is this button's plan (checked above),
 		//so the button's trial amount is the price of the trial (a paid trial amount was also checked above).

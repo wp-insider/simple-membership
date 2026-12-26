@@ -198,6 +198,7 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 
 = WIP =
 - PayPal PPCP subscriptions: the payment record now saves the amount and currency from PayPal, not the ones sent by the buyer's browser. Before, a buyer could change the saved amount (for example to inflate an affiliate commission). Thanks to Thomas LEJEUNE for reporting this.
+- Added autocomplete attributes to the login form and the new UI registration and edit profile forms, so browsers and password managers can fill them in. The login username field no longer starts with a capital letter on phones, and screen readers now announce the login error message. Thanks to dvsmith for the suggestions.
 
 = 4.9.5 =
 - Added browser validation for the 60-character username limit to the v2 registration and admin add member forms.

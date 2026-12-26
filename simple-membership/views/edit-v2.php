@@ -100,7 +100,7 @@ if (!empty($display_profile_form_password_toggle)) {
                     <label for="first_name"><?php esc_attr_e('First Name', 'simple-membership'); ?></label>
                 </div>
                 <div class="swpm-form-input-wrap swpm-form-firstname-input-wrap">
-                    <input type="text" id="first_name" value="<?php echo esc_attr($first_name); ?>" name="first_name" class="swpm-form-field swpm-form-firstname" />
+                    <input type="text" id="first_name" value="<?php echo esc_attr($first_name); ?>" name="first_name" autocomplete="given-name" class="swpm-form-field swpm-form-firstname" />
                 </div>
                 <div class="swpm-form-desc"></div>
             </div>
@@ -109,7 +109,7 @@ if (!empty($display_profile_form_password_toggle)) {
                     <label for="last_name"><?php esc_attr_e('Last Name', 'simple-membership'); ?></label>
                 </div>
                 <div class="swpm-form-input-wrap swpm-form-lastname-input-wrap">
-                    <input type="text" id="last_name" value="<?php echo esc_attr($last_name); ?>" name="last_name" class="swpm-form-field swpm-form-lastname" />
+                    <input type="text" id="last_name" value="<?php echo esc_attr($last_name); ?>" name="last_name" autocomplete="family-name" class="swpm-form-field swpm-form-lastname" />
                 </div>
                 <div class="swpm-form-desc"></div>
             </div>
@@ -118,7 +118,7 @@ if (!empty($display_profile_form_password_toggle)) {
                     <label for="phone"><?php esc_attr_e('Phone', 'simple-membership'); ?></label>
                 </div>
                 <div class="swpm-form-input-wrap swpm-form-phone-input-wrap">
-                    <input type="text" id="phone" value="<?php echo esc_attr($phone); ?>" name="phone" class="swpm-form-field swpm-form-phone" />
+                    <input type="text" id="phone" value="<?php echo esc_attr($phone); ?>" name="phone" autocomplete="tel" class="swpm-form-field swpm-form-phone" />
                 </div>
                 <div class="swpm-form-desc"></div>
             </div>
@@ -127,7 +127,7 @@ if (!empty($display_profile_form_password_toggle)) {
                     <label for="address_street"><?php esc_attr_e('Street', 'simple-membership'); ?></label>
                 </div>
                 <div class="swpm-form-input-wrap swpm-form-street-input-wrap">
-                    <input type="text" id="address_street" value="<?php echo esc_attr($address_street); ?>" name="address_street" class="swpm-form-field swpm-form-street" />
+                    <input type="text" id="address_street" value="<?php echo esc_attr($address_street); ?>" name="address_street" autocomplete="street-address" class="swpm-form-field swpm-form-street" />
                 </div>
                 <div class="swpm-form-desc"></div>
             </div>
@@ -136,7 +136,7 @@ if (!empty($display_profile_form_password_toggle)) {
                     <label for="address_city"><?php esc_attr_e('City', 'simple-membership'); ?></label>
                 </div>
                 <div class="swpm-form-input-wrap swpm-form-city-input-wrap">
-                    <input type="text" id="address_city" value="<?php echo esc_attr($address_city); ?>" name="address_city" class="swpm-form-field swpm-form-city" />
+                    <input type="text" id="address_city" value="<?php echo esc_attr($address_city); ?>" name="address_city" autocomplete="address-level2" class="swpm-form-field swpm-form-city" />
                 </div>
                 <div class="swpm-form-desc"></div>
             </div>
@@ -145,7 +145,7 @@ if (!empty($display_profile_form_password_toggle)) {
                     <label for="address_state"><?php esc_attr_e('State', 'simple-membership'); ?></label>
                 </div>
                 <div class="swpm-form-input-wrap swpm-form-state-input-wrap">
-                    <input type="text" id="address_state" value="<?php echo esc_attr($address_state); ?>" name="address_state" class="swpm-form-field swpm-form-state" />
+                    <input type="text" id="address_state" value="<?php echo esc_attr($address_state); ?>" name="address_state" autocomplete="address-level1" class="swpm-form-field swpm-form-state" />
                 </div>
                 <div class="swpm-form-desc"></div>
             </div>
@@ -154,7 +154,7 @@ if (!empty($display_profile_form_password_toggle)) {
                     <label for="address_zipcode"><?php esc_attr_e('Zipcode', 'simple-membership'); ?></label>
                 </div>
                 <div class="swpm-form-input-wrap swpm-form-zipcode-input-wrap">
-                    <input type="text" id="address_zipcode" value="<?php echo esc_attr($address_zipcode); ?>" name="address_zipcode" class="swpm-form-field swpm-form-zipcode" />
+                    <input type="text" id="address_zipcode" value="<?php echo esc_attr($address_zipcode); ?>" name="address_zipcode" autocomplete="postal-code" class="swpm-form-field swpm-form-zipcode" />
                 </div>
                 <div class="swpm-form-desc"></div>
             </div>

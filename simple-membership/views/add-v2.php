@@ -86,7 +86,7 @@ if (!empty($display_reg_form_password_toggle)) {
                     <label for="email"><?php esc_attr_e('Email', "simple-membership") ?></label>
                 </div>
                 <div class="swpm-form-input-wrap swpm-form-email-input-wrap">
-                    <input type="text" autocomplete="off" id="email" class="swpm-form-field swpm-form-email" value="<?php echo esc_attr($email); ?>" name="email" />
+                    <input type="text" autocomplete="email" id="email" class="swpm-form-field swpm-form-email" value="<?php echo esc_attr($email); ?>" name="email" />
                 </div>
                 <div class="swpm-form-desc"></div>
             </div>
@@ -113,7 +113,7 @@ if (!empty($display_reg_form_password_toggle)) {
                     <label for="first_name"><?php esc_attr_e('First Name', "simple-membership") ?></label>
                 </div>
                 <div class="swpm-form-input-wrap swpm-form-firstname-input-wrap">
-                    <input type="text" id="first_name" class="swpm-form-field swpm-form-firstname" value="<?php echo esc_attr($first_name); ?>" name="first_name" />
+                    <input type="text" id="first_name" autocomplete="given-name" class="swpm-form-field swpm-form-firstname" value="<?php echo esc_attr($first_name); ?>" name="first_name" />
                 </div>
                 <div class="swpm-form-desc"></div>
             </div>
@@ -122,7 +122,7 @@ if (!empty($display_reg_form_password_toggle)) {
                     <label for="last_name"><?php esc_attr_e('Last Name', "simple-membership") ?></label>
                 </div>
                 <div class="swpm-form-input-wrap swpm-form-lastname-input-wrap">
-                    <input type="text" id="last_name" class="swpm-form-field swpm-form-lastname" value="<?php echo esc_attr($last_name); ?>" name="last_name" />
+                    <input type="text" id="last_name" autocomplete="family-name" class="swpm-form-field swpm-form-lastname" value="<?php echo esc_attr($last_name); ?>" name="last_name" />
                 </div>
                 <div class="swpm-form-desc"></div>
             </div>

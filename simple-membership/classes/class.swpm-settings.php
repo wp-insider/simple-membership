@@ -1709,16 +1709,19 @@ class SwpmSettings {
 		$output['enable-moretag']         = isset( $input['enable-moretag'] ) ? esc_attr( $input['enable-moretag'] ) : '';
 		$output['enable-debug']           = isset( $input['enable-debug'] ) ? esc_attr( $input['enable-debug'] ) : '';
 
-		$output['free-membership-id']       = ( $input['free-membership-id'] != 1 ) ? absint( $input['free-membership-id'] ) : '';
-		$output['login-page-url']           = esc_url( $input['login-page-url'] );
-		$output['registration-page-url']    = esc_url( $input['registration-page-url'] );
-		$output['profile-page-url']         = esc_url( $input['profile-page-url'] );
-		$output['reset-page-url']           = esc_url( $input['reset-page-url'] );
-		$output['thank-you-page-url']       = esc_url( $input['thank-you-page-url'] );
+		//This callback also runs when the plugin saves the settings itself (SwpmSettings::save(), the installer) on admin pages,
+		//with the saved settings as input. A new install doesn't have all of these keys yet, so each one is read only if it is set.
+		$free_membership_id                 = isset( $input['free-membership-id'] ) ? $input['free-membership-id'] : '';
+		$output['free-membership-id']       = ( $free_membership_id != 1 ) ? absint( $free_membership_id ) : '';
+		$output['login-page-url']           = isset( $input['login-page-url'] ) ? esc_url( $input['login-page-url'] ) : '';
+		$output['registration-page-url']    = isset( $input['registration-page-url'] ) ? esc_url( $input['registration-page-url'] ) : '';
+		$output['profile-page-url']         = isset( $input['profile-page-url'] ) ? esc_url( $input['profile-page-url'] ) : '';
+		$output['reset-page-url']           = isset( $input['reset-page-url'] ) ? esc_url( $input['reset-page-url'] ) : '';
+		$output['thank-you-page-url']       = isset( $input['thank-you-page-url'] ) ? esc_url( $input['thank-you-page-url'] ) : '';
 		$output['password-reset-using-link'] = isset( $input['password-reset-using-link'] ) ? esc_attr( $input['password-reset-using-link'] ) : '';
-		$output['join-us-page-url']         = esc_url( $input['join-us-page-url'] );
-		$output['default-account-status']   = esc_attr( $input['default-account-status'] );
-		$output['default-account-status-after-payment']   = esc_attr( $input['default-account-status-after-payment'] );
+		$output['join-us-page-url']         = isset( $input['join-us-page-url'] ) ? esc_url( $input['join-us-page-url'] ) : '';
+		$output['default-account-status']   = isset( $input['default-account-status'] ) ? esc_attr( $input['default-account-status'] ) : '';
+		$output['default-account-status-after-payment']   = isset( $input['default-account-status-after-payment'] ) ? esc_attr( $input['default-account-status-after-payment'] ) : '';
 		$output['members-login-to-comment'] = isset( $input['members-login-to-comment'] ) ? esc_attr( $input['members-login-to-comment'] ) : '';
 		$output['password-visibility-login-form'] = isset( $input['password-visibility-login-form'] ) ? esc_attr( $input['password-visibility-login-form'] ) : '';
 		$output['password-visibility-toggler-style-login-form'] = isset( $input['password-visibility-toggler-style-login-form'] ) ? esc_attr( $input['password-visibility-toggler-style-login-form'] ) : '';

@@ -83,6 +83,12 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - A Contributor with the plugin's dashboard can't: create a level with the administrator role (or a role with `promote_users`); move a member, their own record included, to a level with the administrator role; bulk move members to level 1 or to such a level; create a payment button for level 1 or such a level. Their WP user never becomes an administrator.
 - They can still create a level with a normal role, move a member or bulk move members to a normal level, and create a payment button for a normal level.
 - The site owner (administrator) can still create a level with the administrator role and move a member to it. Nobody can bulk move members to level 1.
+
+**Admin roles: a delegated manager edits a member without changing the level** (from the 2026-12-28 report on 4.9.5; the last section of the endpoint tests)
+- With the level unchanged, a Contributor with the plugin's dashboard can't set a new password or a new email on a member linked to an administrator: the WP user and the member record keep their password and email.
+- The same for a member linked to a WP user with an admin power (`promote_users`), and for a member of a level with the administrator role.
+- They can still set a new password on a normal member (the WP user's password changes too). The site owner can still set a new password on the member linked to an administrator.
+- Fails until the fix: the 4 refusal checks (tests 54 and 55). The 2 checks of test 56 pass before and after.
 ## PHPUnit ([phpunit/tests/](phpunit/tests/))
 
 **Plugin smoke test** (test-plugin-smoke.php)

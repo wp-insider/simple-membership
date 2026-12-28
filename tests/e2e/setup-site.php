@@ -261,6 +261,14 @@ $mgr_bulk_normal_member_id = swpm_e2e_member( array( 'user_name' => 'e2e_bulk_no
 wp_insert_user( array( 'user_login' => 'e2e_owner', 'user_email' => 'e2e_owner@example.com', 'user_pass' => 'E2e-Manager-Password-123!', 'role' => 'administrator' ) );
 $admin_bulk_one_member_id = swpm_e2e_member( array( 'user_name' => 'e2e_admin_bulk_one', 'email' => 'admin-bulk-one@example.com' ), $admin_bulk_one_level_id );
 $admin_edit_member_id     = swpm_e2e_member( array( 'user_name' => 'e2e_admin_edit', 'email' => 'admin-edit@example.com', 'password' => SwpmUtils::encrypt_password( 'E2e-Manager-Password-123!' ) ), $admin_edit_level_id );
+//Members a delegated manager edits without changing the level (the security report of 2026-12-28): a member linked to an administrator,
+//one linked to a WP user with an admin power (promote_users), one on the owner's level with the administrator role, and a normal member.
+$mgr_pass_level_id               = swpm_e2e_level( 'E2E Manager Password Level', 'subscriber' );
+$pass_admin_target_member_id     = swpm_e2e_wp_member( 'e2e_pass_admin', 'administrator', $mgr_pass_level_id );
+$pass_usermgr_target_member_id   = swpm_e2e_wp_member( 'e2e_pass_usermgr', 'e2e_user_manager', $mgr_pass_level_id );
+$pass_admin_level_target_member_id = swpm_e2e_wp_member( 'e2e_pass_admin_level', 'subscriber', $owner_admin_level_id );
+$pass_normal_target_member_id    = swpm_e2e_wp_member( 'e2e_pass_normal', 'subscriber', $mgr_pass_level_id );
+swpm_e2e_wp_member( 'e2e_mgr_pass', 'contributor', $mgr_target_level_id );
 
 echo "\n" . wp_json_encode(
 	array(
@@ -305,5 +313,10 @@ echo "\n" . wp_json_encode(
 		'admin_bulk_one_level_id'    => $admin_bulk_one_level_id,
 		'admin_bulk_one_member_id'   => $admin_bulk_one_member_id,
 		'admin_edit_member_id'       => $admin_edit_member_id,
+		'mgr_pass_level_id'          => $mgr_pass_level_id,
+		'pass_admin_target_member_id'       => $pass_admin_target_member_id,
+		'pass_usermgr_target_member_id'     => $pass_usermgr_target_member_id,
+		'pass_admin_level_target_member_id' => $pass_admin_level_target_member_id,
+		'pass_normal_target_member_id'      => $pass_normal_target_member_id,
 	)
 ) . "\n";

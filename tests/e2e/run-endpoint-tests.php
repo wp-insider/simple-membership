@@ -314,6 +314,32 @@ function edit_member_level_in_dashboard( $session, $member_id, $email, $level_id
 	);
 }
 
+/** Submits the Edit Member form without changing the level, with the given fields (example: a new password or email). */
+function edit_member_in_dashboard( $session, $member_id, $email, $level_id, $fields ) {
+	$page = '/wp-admin/admin.php?page=simple_wp_membership&member_action=edit&member_id=' . $member_id;
+	$form = admin_request( $session, $page );
+	return admin_request(
+		$session,
+		$page,
+		array_merge(
+			array(
+				'editswpmuser'                     => 'Save Data',
+				'email'                            => $email,
+				'membership_level'                 => (string) $level_id,
+				'account_state'                    => 'active',
+				'_wpnonce_edit_swpmuser_admin_end' => (string) form_field_value( $form['body'], '_wpnonce_edit_swpmuser_admin_end' ),
+			),
+			$fields
+		)
+	);
+}
+
+/** A column of the WP user with this username (user_pass, user_email), or null when there is no WP user. */
+function wp_user_value( $user_name, $column ) {
+	global $prefix;
+	return db_value( "SELECT {$column} FROM {$prefix}users WHERE user_login = ?", 's', array( $user_name ) );
+}
+
 /** Submits the Bulk Operation > Bulk Change Membership Level form (moves every member of the "from" level). */
 function bulk_change_level_in_dashboard( $session, $from_level_id, $to_level_id ) {
 	$page = '/wp-admin/admin.php?page=simple_wp_membership&member_action=bulk';
@@ -808,6 +834,51 @@ $key      = trim( wp_cli( 'option get swpm_private_key_one' ) );
 $response = submit_registration( $free_page, 'e2e_reg_old_hmac', array( 'swpm_membership_level' => $editor, 'swpm_level_hash' => hash_hmac( 'sha256', $editor, $key ), 'level_identifier' => md5( $editor ) ) );
 check( 'A level hash in the 4.9.4 format (HMAC of the level only) is rejected', false !== strpos( $response['body'], 'Security check failed for membership level validation' ) );
 check( 'A level hash in the 4.9.4 format creates no member and no Editor WP user', $no_new_editor( 'e2e_reg_old_hmac' ) );
+
+echo "--- Admin roles: a delegated manager edits a member without changing the level (security report of 2026-12-28) ---\n";
+
+//The member edit only checked the level when it changed. With the same level, a delegated manager (the dashboard is opened to
+//Contributors, see setup-site.php) could set a new password or email on a member linked to an administrator, then log in as that administrator.
+//The member's WP user is the one with the member's username (see SwpmUtils::update_wp_user()).
+$pass_level   = (string) $ids['mgr_pass_level_id'];
+$new_password = array( 'password' => 'E2e-Taken-Over-456!', 'password_re' => 'E2e-Taken-Over-456!' );
+//True when the WP user and the member record still have the same password and email as before the request.
+$unchanged = function ( $user_name, $member_id, $before ) {
+	return $before === array( wp_user_value( $user_name, 'user_pass' ), wp_user_value( $user_name, 'user_email' ), member_value( $member_id, 'password' ), member_value( $member_id, 'email' ) );
+};
+$values = function ( $user_name, $member_id ) {
+	return array( wp_user_value( $user_name, 'user_pass' ), wp_user_value( $user_name, 'user_email' ), member_value( $member_id, 'password' ), member_value( $member_id, 'email' ) );
+};
+$session = wp_login_session( 'e2e_mgr_pass' );
+
+//54. A member linked to an administrator: a new password (the report), then a new email (the next step to a password reset).
+$target = $ids['pass_admin_target_member_id'];
+$before = $values( 'e2e_pass_admin', $target );
+edit_member_in_dashboard( $session, $target, 'e2e_pass_admin@example.com', $pass_level, $new_password );
+check( "A delegated manager cannot set a new password on a member linked to an administrator (the administrator's password is unchanged)", $unchanged( 'e2e_pass_admin', $target, $before ) );
+edit_member_in_dashboard( $session, $target, 'taken-over-admin@example.com', $pass_level, array() );
+check( "A delegated manager cannot change the email of a member linked to an administrator (the administrator's email is unchanged)", $unchanged( 'e2e_pass_admin', $target, $before ) );
+
+//55. A member linked to a WP user with an admin power (custom role with promote_users), and a member on a level with the administrator role.
+$target = $ids['pass_usermgr_target_member_id'];
+$before = $values( 'e2e_pass_usermgr', $target );
+edit_member_in_dashboard( $session, $target, 'e2e_pass_usermgr@example.com', $pass_level, $new_password );
+check( 'A delegated manager cannot set a new password on a member linked to a WP user with an admin power (promote_users)', $unchanged( 'e2e_pass_usermgr', $target, $before ) );
+$target = $ids['pass_admin_level_target_member_id'];
+$before = $values( 'e2e_pass_admin_level', $target );
+edit_member_in_dashboard( $session, $target, 'e2e_pass_admin_level@example.com', $owner_admin_level, $new_password );
+check( 'A delegated manager cannot set a new password on a member of a level with the administrator role (level unchanged)', $unchanged( 'e2e_pass_admin_level', $target, $before ) );
+
+//56. Still allowed: the delegated manager edits a normal member, and the site owner edits the member linked to an administrator.
+$target = $ids['pass_normal_target_member_id'];
+$before = $values( 'e2e_pass_normal', $target );
+edit_member_in_dashboard( $session, $target, 'e2e_pass_normal@example.com', $pass_level, $new_password );
+check( "A delegated manager can still set a new password on a normal member (the member's WP user password changes too)", ! $unchanged( 'e2e_pass_normal', $target, $before ) && $before[0] !== wp_user_value( 'e2e_pass_normal', 'user_pass' ) );
+$session = wp_login_session( 'e2e_owner' );
+$target  = $ids['pass_admin_target_member_id'];
+$before  = $values( 'e2e_pass_admin', $target );
+edit_member_in_dashboard( $session, $target, 'e2e_pass_admin@example.com', $pass_level, $new_password );
+check( 'The site owner can still set a new password on a member linked to an administrator', $before[0] !== wp_user_value( 'e2e_pass_admin', 'user_pass' ) );
 
 echo "\n" . ( 0 === $failures ? 'All endpoint tests passed.' : "{$failures} endpoint test(s) failed." ) . "\n";
 exit( 0 === $failures ? 0 : 1 );

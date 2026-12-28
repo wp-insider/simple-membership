@@ -88,7 +88,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - With the level unchanged, a Contributor with the plugin's dashboard can't set a new password or a new email on a member linked to an administrator: the WP user and the member record keep their password and email.
 - The same for a member linked to a WP user with an admin power (`promote_users`), and for a member of a level with the administrator role.
 - They can still set a new password on a normal member (the WP user's password changes too). The site owner can still set a new password on the member linked to an administrator.
-- Fails until the fix: the 4 refusal checks (tests 54 and 55). The 2 checks of test 56 pass before and after.
+- The member edit checks `SwpmMemberUtils::current_user_can_edit_member()` before saving. Before that fix, the 4 refusal checks (tests 54 and 55) failed.
 ## PHPUnit ([phpunit/tests/](phpunit/tests/))
 
 **Plugin smoke test** (test-plugin-smoke.php)

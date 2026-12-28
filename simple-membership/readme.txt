@@ -198,6 +198,7 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 
 = WIP =
 - PayPal PPCP subscriptions: the payment record now saves the amount and currency from PayPal, not the ones sent by the buyer's browser. Before, a buyer could change the saved amount (for example to inflate an affiliate commission). Thanks to Thomas LEJEUNE for reporting this.
+- Admin dashboard: when the "Admin Dashboard Access Permission" setting lets other users (for example Editors) manage members, only a site administrator can now edit a member whose WordPress account has administrator permissions, or a member of a level whose role has administrator permissions. Before, such a user could set a new password or email on an administrator's account by editing its member record without changing the level. Thanks to miielp for reporting this.
 - Added autocomplete attributes to the login form and the new UI registration and edit profile forms, so browsers and password managers can fill them in. The login username field no longer starts with a capital letter on phones, and screen readers now announce the login error message. Thanks to dvsmith for the suggestions.
 
 = 4.9.5 =

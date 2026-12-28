@@ -733,6 +733,53 @@ class SwpmMemberUtils {
 	}
 
 	/**
+	 * True if the current user can edit this member from the admin dashboard.
+	 * The edit also changes the member's WP user (the one with the member's username): its email and password. So only a site
+	 * administrator (manage_options) can edit a member whose WP user has admin powers, or a member of a level whose WordPress
+	 * role has admin powers. Otherwise a user the plugin's dashboard is opened to (example: Editors, see the "Admin Dashboard
+	 * Access Permission" setting) could set a new password on an administrator's account and log in with it.
+	 *
+	 * @param array|object $member The member record (membership_level and user_name are used).
+	 * @return bool
+	 */
+	public static function current_user_can_edit_member( $member ) {
+		if ( current_user_can( 'manage_options' ) ) {
+			return true;
+		}
+		$member = (array) $member;
+		if ( ! empty( $member['membership_level'] ) && ! self::current_user_can_use_level( $member['membership_level'] ) ) {
+			return false;
+		}
+		$user_name = isset( $member['user_name'] ) ? (string) $member['user_name'] : '';
+		if ( '' !== $user_name ) {
+			$wp_user = get_user_by( 'login', $user_name );
+			if ( $wp_user && self::wp_user_has_admin_powers( $wp_user ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * True if the WP user has admin powers: the administrator role, a role with admin powers (see is_admin_capable_role()),
+	 * or the manage_options or promote_users capability.
+	 *
+	 * @param WP_User $wp_user The WP user.
+	 * @return bool
+	 */
+	public static function wp_user_has_admin_powers( $wp_user ) {
+		if ( self::wp_user_has_admin_role( $wp_user->ID ) ) {
+			return true;
+		}
+		foreach ( (array) $wp_user->roles as $role ) {
+			if ( self::is_admin_capable_role( $role ) ) {
+				return true;
+			}
+		}
+		return user_can( $wp_user, 'manage_options' ) || user_can( $wp_user, 'promote_users' );
+	}
+
+	/**
 	 * Returns the "WordPress Role After Expiry" value of a membership level.
 	 * An empty value means the feature is not used for that level (no role change on expiry or payment).
 	 *

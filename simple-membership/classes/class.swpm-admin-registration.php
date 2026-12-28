@@ -122,6 +122,13 @@ class SwpmAdminRegistration extends SwpmRegistration {
 		if ( $member ) {
 			$prev_level = $member['membership_level'];
 			$prev_account_status = $member['account_state'];
+
+			//Only a site administrator can edit a member linked to a WP user with admin powers, or a member of a level whose role has admin powers.
+			//The edit also changes the linked WP user's email and password (checked even when the level doesn't change).
+			if ( ! SwpmMemberUtils::current_user_can_edit_member( $member ) ) {
+				SwpmTransfer::get_instance()->set( 'status', self::admin_member_not_allowed_message() );
+				return;
+			}
 		}
 		$email_address = $member['email'];
 		$user_name = $member['user_name'];
@@ -257,6 +264,14 @@ class SwpmAdminRegistration extends SwpmRegistration {
 			'succeeded' => false,
 			'message'   => __( 'Please correct the following:', 'simple-membership' ),
 			'extra'     => array( 'membership_level' => __( 'Only a site administrator can put a member in a membership level whose WordPress role has administrator permissions.', 'simple-membership' ) ),
+		);
+	}
+
+	private static function admin_member_not_allowed_message() {
+		return array(
+			'succeeded' => false,
+			'message'   => __( 'Please correct the following:', 'simple-membership' ),
+			'extra'     => array( 'member' => __( 'Only a site administrator can edit a member whose WordPress account has administrator permissions, or a member of a membership level whose WordPress role has administrator permissions.', 'simple-membership' ) ),
 		);
 	}
 

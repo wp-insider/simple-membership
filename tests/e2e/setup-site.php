@@ -269,6 +269,9 @@ $pass_usermgr_target_member_id   = swpm_e2e_wp_member( 'e2e_pass_usermgr', 'e2e_
 $pass_admin_level_target_member_id = swpm_e2e_wp_member( 'e2e_pass_admin_level', 'subscriber', $owner_admin_level_id );
 $pass_normal_target_member_id    = swpm_e2e_wp_member( 'e2e_pass_normal', 'subscriber', $mgr_pass_level_id );
 swpm_e2e_wp_member( 'e2e_mgr_pass', 'contributor', $mgr_target_level_id );
+//A Subscriber and a delegated manager who send the debug log reset request (the admin AJAX actions, security report of 2026-12-28).
+swpm_e2e_wp_member( 'e2e_ajax_subscriber', 'subscriber', $mgr_pass_level_id );
+swpm_e2e_wp_member( 'e2e_ajax_mgr', 'contributor', $mgr_target_level_id );
 
 echo "\n" . wp_json_encode(
 	array(

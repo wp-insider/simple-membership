@@ -234,6 +234,13 @@ class SwpmLog {
 	}
 
 	public static function handle_reset_log_action(){
+		//The nonce alone is not enough: it is printed on most wp-admin pages, which any logged-in user can open (example: the profile page).
+		if ( ! current_user_can( SWPM_MANAGEMENT_PERMISSION ) ) {
+			wp_send_json_error( array(
+				'message' => __( 'You do not have permission to do this.', 'simple-membership' ),
+			), 403 );
+		}
+
 		if (!check_ajax_referer( 'swpm_reset_log_action', 'nonce', false )) {
 			wp_send_json_error(array(
 				'message' => __('Error! Nonce verification failed for reset log files action', 'simple-membership'),

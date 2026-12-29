@@ -17,6 +17,17 @@ class SWPM_PayPal_PPCP_Onboarding_Serverside {
 		//Handle the data sent by PayPal after the onboarding process.
 		//The get_option('swpm_ppcp_connect_query_args_'.$environment_mode) will give you the query args that you sent to the PayPal onboarding page
 
+		//This saves the site's PayPal API credentials, so only users who can manage the plugin's settings can run it.
+		if ( ! current_user_can( SWPM_MANAGEMENT_PERMISSION ) ) {
+			wp_send_json(
+				array(
+					'success' => false,
+					'msg'  => __( 'You do not have permission to do this.', 'simple-membership' ),
+				),
+				403
+			);
+		}
+
 		SwpmLog::log_simple_debug( 'Onboarding step: handle_onboarded_callback_data.', true );
 
 		//Get the data from the request

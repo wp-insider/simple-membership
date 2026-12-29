@@ -84,17 +84,27 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - They can still create a level with a normal role, move a member or bulk move members to a normal level, and create a payment button for a normal level.
 - The site owner (administrator) can still create a level with the administrator role and move a member to it. Nobody can bulk move members to level 1.
 
-**Admin roles: a delegated manager edits a member without changing the level** (from the 2026-12-28 report on 4.9.5; the last section of the endpoint tests)
+**Admin roles: a delegated manager edits a member without changing the level** (from the 2026-12-28 report on 4.9.5)
 - With the level unchanged, a Contributor with the plugin's dashboard can't set a new password or a new email on a member linked to an administrator: the WP user and the member record keep their password and email.
 - The same for a member linked to a WP user with an admin power (`promote_users`), and for a member of a level with the administrator role.
 - They can still set a new password on a normal member (the WP user's password changes too). The site owner can still set a new password on the member linked to an administrator.
 - The member edit checks `SwpmMemberUtils::current_user_can_edit_member()` before saving. Before that fix, the 4 refusal checks (tests 54 and 55) failed.
+
+**Admin AJAX actions: the debug log reset** (from the 2026-12-28 WordPress.org report on 4.9.5; the last section of the endpoint tests)
+- A Subscriber can't reset the debug logs with the nonce from their own profile page. Before the fix, this check (test 57) fails.
+- A delegated manager (a Contributor with the plugin's dashboard) can still reset them from the settings page.
+
 ## PHPUnit ([phpunit/tests/](phpunit/tests/))
 
 **Plugin smoke test** (test-plugin-smoke.php)
 - The plugin loads, activation creates the tables and saves the DB version and default settings.
 - The main shortcodes are registered, the login form renders for a visitor, the registration form shortcode runs.
 - The thank you page doesn't show a paid registration link based on the IP address.
+
+**Admin AJAX actions: nonce and permission** (test-admin-ajax-permissions.php, from the 2026-12-28 WordPress.org report on 4.9.5)
+- A Subscriber with a valid nonce can't dismiss the feedback notice or the old Stripe API version notice, reset the debug logs or the login events, or run the PayPal onboarding callback (refused before any PayPal API request).
+- An administrator can do all of these. The feedback notice also needs the nonce that the notice's own script sends.
+- Before the fix, the 5 Subscriber tests and the 2 feedback notice nonce tests fail.
 
 **Visitor IP address and the failed login attempt limit** (test-ip-address.php, from the terminalstate follow-up, 2026-12)
 - Default ("Automatic", also for an unknown setting value): a visitor connecting directly gets REMOTE_ADDR, and the Client-IP, X-Forwarded-For and CF-Connecting-IP headers are ignored. Through Cloudflare (REMOTE_ADDR in Cloudflare's ranges, IPv4 and IPv6) CF-Connecting-IP is used; through a private or local address (the site's own load balancer) the last X-Forwarded-For address is used; a missing or invalid header falls back to REMOTE_ADDR. The `swpm_cloudflare_ip_ranges` filter changes the ranges.

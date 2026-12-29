@@ -119,7 +119,7 @@ class SWPM_Admin_User_Feedback {
 					if ( ! $( this ).hasClass( 'swpm-plugin-review-out' ) ) {
 						e.preventDefault();
 					}
-					$.post( ajaxurl, { action: 'swpm_feedback_notice_dismiss' } );
+					$.post( ajaxurl, { action: 'swpm_feedback_notice_dismiss', nonce: '<?php echo esc_js( wp_create_nonce( 'swpm_feedback_notice_dismiss' ) ); ?>' } );
 					$( '.swpm-plugin-review-notice' ).remove();
 				} );
 
@@ -161,6 +161,11 @@ class SWPM_Admin_User_Feedback {
 	 * Dismiss the user feedback admin notice.
 	 */
 	public function feedback_notice_dismiss() {
+
+		// The same permission check as the one used to show the notice.
+		if ( ! is_super_admin() || ! check_ajax_referer( 'swpm_feedback_notice_dismiss', 'nonce', false ) ) {
+			wp_send_json_error( null, 403 );
+		}
 
 		$options = get_option( self::OPTION_NAME, array() );
 		$options['time'] = time();

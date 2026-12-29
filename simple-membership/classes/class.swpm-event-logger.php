@@ -18,6 +18,12 @@ class SwpmEventLogger {
 	}
 
 	public function reset_login_events() {
+		if ( ! current_user_can( SWPM_MANAGEMENT_PERMISSION ) ) {
+			wp_send_json_error( array(
+				'message' => __( 'You do not have permission to do this.', 'simple-membership' ),
+			), 403 );
+		}
+
 		if (!isset($_POST['nonce']) || ! wp_verify_nonce($_POST['nonce'], 'swpm_reset_login_events' ) ) {
 			wp_send_json_error(array(
 				'message' => __('Nonce verification failed!', 'simple-membership')

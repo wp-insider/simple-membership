@@ -60,6 +60,13 @@ class SwpmAjax {
     }
 
 	public static function old_stripe_api_notice_dismiss() {
+		//The nonce alone is not enough: it is printed on every wp-admin page, which any logged-in user can open (example: the profile page).
+		if ( ! current_user_can( SWPM_MANAGEMENT_PERMISSION ) ) {
+			wp_send_json_error( array(
+				'message' => __( 'You do not have permission to do this.', 'simple-membership' ),
+			), 403 );
+		}
+
 		if (!check_admin_referer( 'swpm_admin_script_nonce' )) {
 			wp_send_json_error(
 				array(

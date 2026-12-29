@@ -880,5 +880,33 @@ $before  = $values( 'e2e_pass_admin', $target );
 edit_member_in_dashboard( $session, $target, 'e2e_pass_admin@example.com', $pass_level, $new_password );
 check( 'The site owner can still set a new password on a member linked to an administrator', $before[0] !== wp_user_value( 'e2e_pass_admin', 'user_pass' ) );
 
+echo "--- Admin AJAX actions: the debug log reset (WordPress.org security report of 2026-12-28) ---\n";
+
+//The debug log reset only checked its nonce, and the plugin prints that nonce on most wp-admin pages, also on a Subscriber's profile page.
+//The other admin AJAX actions are tested in tests/phpunit/tests/test-admin-ajax-permissions.php.
+//Opens a wp-admin page, takes the reset nonce from it (when it has one) and sends the reset request. Returns the response.
+$reset_logs = function ( $session, $page ) {
+	$html  = admin_request( $session, $page );
+	$nonce = preg_match( '/swpm_reset_logs_vars = \{[^}]*"nonce":"([a-z0-9]+)"/', $html['body'], $match ) ? $match[1] : '';
+	return admin_request( $session, '/wp-admin/admin-ajax.php', array( 'action' => 'swpm_reset_log_action', 'nonce' => $nonce ) );
+};
+$log_file = $wp_path . '/wp-content/plugins/simple-membership/logs/log-' . trim( wp_cli( 'option pluck swpm-settings log-file-suffix' ) ) . '.txt';
+$log_has  = function ( $marker ) use ( $log_file ) {
+	return false !== strpos( (string) file_get_contents( $log_file ), $marker );
+};
+file_put_contents( $log_file, "e2e-log-marker\n", FILE_APPEND );
+check( 'The debug log has the test line before the reset requests', $log_has( 'e2e-log-marker' ) );
+
+//57. A Subscriber, with the nonce from their own profile page.
+$session  = wp_login_session( 'e2e_ajax_subscriber' );
+$response = admin_request( $session, '/wp-admin/profile.php' );
+check( 'The Subscriber is logged in and can open their profile page', 200 === $response['status'] );
+$response = $reset_logs( $session, '/wp-admin/profile.php' );
+check( 'A Subscriber cannot reset the debug logs', false === strpos( $response['body'], '"success":true' ) && $log_has( 'e2e-log-marker' ) );
+
+//58. Still allowed: a delegated manager, from the plugin's settings page.
+$response = $reset_logs( wp_login_session( 'e2e_ajax_mgr' ), '/wp-admin/admin.php?page=simple_wp_membership_settings' );
+check( 'A delegated manager can still reset the debug logs', false !== strpos( $response['body'], '"success":true' ) && ! $log_has( 'e2e-log-marker' ) );
+
 echo "\n" . ( 0 === $failures ? 'All endpoint tests passed.' : "{$failures} endpoint test(s) failed." ) . "\n";
 exit( 0 === $failures ? 0 : 1 );

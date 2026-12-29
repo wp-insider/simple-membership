@@ -360,10 +360,8 @@ class SWPM_PayPal_PPCP_Onboarding_Serverside {
 		$response = SWPM_PayPal_Request_API::send_request_by_url_and_args( $url, $args );
 		//SwpmLog::log_array_data_to_debug( $response, true);//Debugging purpose
 
-		if ( is_wp_error( $response ) ) {
-			//WP could not post the request.
-			$error_msg = $response->get_error_message();//Get the error from the WP_Error object.
-			SwpmLog::log_simple_debug( 'Failed to post the request to the PayPal API. Error: ' . $error_msg, false );
+		if ( $response === false ) {
+			//WP could not post the request. The error has already been logged in the log file.
 			return false;
 		}
 
@@ -408,10 +406,8 @@ class SWPM_PayPal_PPCP_Onboarding_Serverside {
 
 		$response = SWPM_PayPal_Request_API::send_request_by_url_and_args( $url, $args );
 
-		if ( is_wp_error( $response ) ) {
-			//WP could not post the request.
-			$error_msg = $response->get_error_message();//Get the error from the WP_Error object.
-			SwpmLog::log_simple_debug( 'Failed to post the request to the PayPal API. Error: ' . $error_msg, false );
+		if ( $response === false ) {
+			//WP could not post the request. The error has already been logged in the log file.
 			return false;
 		}
 

@@ -155,6 +155,11 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - A refund without a transaction record saves nothing.
 - The Stripe first payment refund passes the checkout txn ID; the PPCP first sale refund passes the order ID (not after a free trial, not when saved more than a day after the checkout).
 
+**Stripe Buy Now: the amount check with tax** (test-stripe-payment-amount.php, from the 4.9.5 forum report about Stripe's automatic tax)
+- Accepted: the price (no tax, or inclusive tax), the price plus the tax (exclusive tax), the same after a promo code, a full discount, and amounts in a zero-decimal currency.
+- Rejected: less than the price, an amount between the price and the price plus the tax, more than the price when there is no tax.
+- Only the comparison is tested. Reading the tax from the Stripe session and converting it from cents is not.
+
 **Subscription records** (test-subscription-records.php)
 - An agreement record with a translated status is found by its txn_type; an older one without a txn_type is found by its English status; renewal records aren't agreement records.
 - PayPal Standard: the first payment isn't a recurring payment when the agreement status is translated; a later payment is.
@@ -212,7 +217,7 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 Payments
 - PayPal Standard subscriptions: the paid registration link after a new buyer's signup, a real trial signup (the trial tests add the trial to a signup without one), a translated agreement status, partial refunds, eot. The signup, payment, refund and cancel fixtures are in [fixtures/paypal-ipn/](fixtures/paypal-ipn/); the others need captured IPNs.
 - PayPal PPCP: the rest of the checkout (onApprove creating a new member; the subscription validation, the saved subscription amount for an existing member and the Buy Now capture are covered), the webhooks, refunds (with faked PayPal API answers).
-- Stripe: the checkout session and the return to the site after the first payment; partial refunds over the webhook.
+- Stripe: the checkout session and the return to the site after the first payment (only the Buy Now amount comparison is covered); partial refunds over the webhook.
 - Braintree.
 - The checkout's swpm_id custom value comes from the browser. An invalid value is ignored (covered). A valid ID of another member is accepted, by design (see [known-issues/checkout-member-id.md](../known-issues/checkout-member-id.md)), so it has no test.
 

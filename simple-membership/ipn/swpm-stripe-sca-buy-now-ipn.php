@@ -64,6 +64,8 @@ class SwpmStripeSCABuyNowIpnHandler {
 		//Initialize the discount amount variables to 0. These will be used to set and calculate values (if discount was applied to this transaction).
 		$discount_amount          = 0;
 		$discount_amount_in_cents = 0;
+		//The tax amount Stripe calculated for this transaction (if any).
+		$tax_amount_in_cents = 0;
 
 		// Check if the sandbox mode is enabled
 		$settings        = SwpmSettings::get_instance();
@@ -124,6 +126,11 @@ class SwpmStripeSCABuyNowIpnHandler {
 			$pi_id = $sess->payment_intent;
 
 			$is_full_discount = false;
+
+			// Read the tax amount from Stripe, not from the button's automatic tax setting (it can change after the checkout, and the session options filter can also add tax).
+			if ( isset( $sess->total_details->amount_tax ) ) {
+				$tax_amount_in_cents = floatval( $sess->total_details->amount_tax );
+			}
 
 			// Check if any coupon/promo code was applied
 			if ( $sess instanceof \Stripe\Checkout\Session && isset( $sess->allow_promotion_codes ) && $sess->allow_promotion_codes == '1' ) {
@@ -249,10 +256,12 @@ class SwpmStripeSCABuyNowIpnHandler {
 			// No decimal (zero cents) currency. Use the amount as is.
 			$payment_amount = $price_in_cents;
 			$discount_amount = $discount_amount_in_cents;
+			$tax_amount = $tax_amount_in_cents;
 		} else {
 			// Currency has decimal. Convert the amount to dollars or equivalent.
 			$payment_amount = $price_in_cents / 100;
 			$discount_amount = $discount_amount_in_cents / 100;
+			$tax_amount = $tax_amount_in_cents / 100;
 		}
 
 		//Round to 2 decimal places. Round should be used when math operations are involved. We will compare the payment amount with the expected amount.
@@ -278,15 +287,15 @@ class SwpmStripeSCABuyNowIpnHandler {
 		$expected_amount = round( $expected_amount, 2 );
 		SwpmLog::log_simple_debug( 'Expected payment amount for this transaction: ' . $expected_amount, true );
 
-		// Check if the payment amount matches the expected amount
-		//Since floating-point numbers are not always stored exactly as they appear due to their binary representation, we will use a precision tolerance.
-		$precision = 0.01;//our precision tolerance.
-		if (abs($expected_amount - $payment_amount) >= $precision) {
-			//The difference is greater than the precision value.
+		if ( $tax_amount > 0 ) {
+			SwpmLog::log_simple_debug( 'Tax amount for this transaction: ' . $tax_amount . '. Expected payment amount if the tax is added on top of the price: ' . round( $expected_amount + $tax_amount, 2 ), true );
+		}
+
+		// Check if the payment amount matches the expected amount (with or without the tax added on top of it).
+		if ( ! StripeUtilFunctions::is_expected_payment_amount( $payment_amount, $expected_amount, $tax_amount ) ) {
 			//Fatal error. Payment amount may have been tampered with.
-			//Alternatively, we can also use ($payment_amount < $expected_amount) expression. 
 			$error_msg = 'Fatal Error! Received payment amount (' . $payment_amount . ') does not match with the expected amount (' . $expected_amount . ')';
-			SwpmLog::log_simple_debug( $error_msg, false );
+			SwpmLog::log_simple_debug( $error_msg . '. Tax amount: ' . $tax_amount, false );
 			wp_die( esc_html( $error_msg ) );
 		}
 		$expected_currency_code = get_post_meta( $button_id, 'payment_currency', true );

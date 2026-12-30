@@ -69,6 +69,23 @@ class StripeUtilFunctions {
         return false;
     }
 
+    /*
+     * Checks if the amount paid in a Stripe checkout matches the expected amount (all amounts in the currency's main unit, not in cents).
+     * Stripe reports a tax amount in both of these cases, so either total is accepted (and nothing in between):
+     * - Inclusive tax (or no tax): the tax is already in the price. The customer pays the expected amount.
+     * - Exclusive tax: the tax is added on top of the price. The customer pays the expected amount plus the tax.
+     */
+    public static function is_expected_payment_amount($payment_amount, $expected_amount, $tax_amount = 0) {
+        //Floating-point numbers are not always stored exactly as they appear, so a precision tolerance is used.
+        $precision = 0.01;
+
+        if (abs($expected_amount - $payment_amount) < $precision) {
+            return true;
+        }
+
+        return $tax_amount > 0 && abs(round($expected_amount + $tax_amount, 2) - $payment_amount) < $precision;
+    }
+
     public static function get_stripe_plan_info($api_key, $plan_id) {
         SwpmMiscUtils::load_stripe_lib();
         

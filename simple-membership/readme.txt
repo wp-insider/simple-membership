@@ -203,6 +203,7 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 - Fixed PHP "Undefined array key" warnings (free-membership-id, default-account-status, default-account-status-after-payment) after activating the plugin on a new site. Thanks to Manuel Ballesta Ruiz for reporting this.
 - Fixed a PHP warning when the site can't reach PayPal while connecting a PayPal account.
 - Added autocomplete attributes to the login form and the new UI registration and edit profile forms, so browsers and password managers can fill them in. The login username field no longer starts with a capital letter on phones, and screen readers now announce the login error message. Thanks to dvsmith for the suggestions.
+- Fixed Stripe Buy Now payments failing with a payment amount mismatch error when Stripe's automatic tax is added on top of the price. Thanks to Matt Erickson for reporting this.
 
 = 4.9.5 =
 - Added browser validation for the 60-character username limit to the v2 registration and admin add member forms.

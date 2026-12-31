@@ -90,9 +90,15 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - They can still set a new password on a normal member (the WP user's password changes too). The site owner can still set a new password on the member linked to an administrator.
 - The member edit checks `SwpmMemberUtils::current_user_can_edit_member()` before saving. Before that fix, the 4 refusal checks (tests 54 and 55) failed.
 
-**Admin AJAX actions: the debug log reset** (from the 2026-12-28 WordPress.org report on 4.9.5; the last section of the endpoint tests)
+**Admin AJAX actions: the debug log reset** (from the 2026-12-28 WordPress.org report on 4.9.5)
 - A Subscriber can't reset the debug logs with the nonce from their own profile page. Before the fix, this check (test 57) fails.
 - A delegated manager (a Contributor with the plugin's dashboard) can still reset them from the settings page.
+
+**The default account status settings saved as an empty value** (from the 2026-12 forum report about blank statuses; the last section of the endpoint tests)
+- The first wp-admin page of a new install without a Stripe signing secret (the Stripe notice check saves the settings there) doesn't save the two status settings as empty.
+- With an empty "Default Account Status", a front-end registration and a member added in the dashboard are active. With Pending, a registration is pending.
+- Saving the General Settings tab keeps the selected values.
+- The renewal payments and new paid members are in PHPUnit (test-default-account-status.php).
 
 ## PHPUnit ([phpunit/tests/](phpunit/tests/))
 
@@ -105,6 +111,11 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - A Subscriber with a valid nonce can't dismiss the feedback notice or the old Stripe API version notice, reset the debug logs or the login events, or run the PayPal onboarding callback (refused before any PayPal API request).
 - An administrator can do all of these. The feedback notice also needs the nonce that the notice's own script sends.
 - Before the fix, the 5 Subscriber tests and the 2 feedback notice nonce tests fail.
+
+**Default account status settings** (test-default-account-status.php, from the 2026-12 forum report about blank statuses after a Stripe renewal)
+- "Default Account Status After Payment" empty or missing: a renewal payment and a new member created by a payment get the active status. Active, Pending and Inactive are kept.
+- The `swpm_account_status_for_subscription_start_date_update` filter gets "active" for an empty setting, and its value is still used.
+- The General Settings sanitize callback saves "active" for a missing or empty status, keeps a selected status, and still saves an unchecked checkbox as empty.
 
 **Visitor IP address and the failed login attempt limit** (test-ip-address.php, from the terminalstate follow-up, 2026-12)
 - Default ("Automatic", also for an unknown setting value): a visitor connecting directly gets REMOTE_ADDR, and the Client-IP, X-Forwarded-For and CF-Connecting-IP headers are ignored. Through Cloudflare (REMOTE_ADDR in Cloudflare's ranges, IPv4 and IPv6) CF-Connecting-IP is used; through a private or local address (the site's own load balancer) the last X-Forwarded-For address is used; a missing or invalid header falls back to REMOTE_ADDR. The `swpm_cloudflare_ip_ranges` filter changes the ranges.

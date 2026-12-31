@@ -194,6 +194,10 @@ function swpm_handle_subsc_signup_stand_alone( &$ipn_data, $subsc_ref, $unique_r
 	} else {
 		// Create a new member account for this payment.
 		$default_account_status = $settings->get_value( 'default-account-status-after-payment', 'active' );
+		if ( empty( $default_account_status ) ) {
+			//The setting can be saved as an empty value (get_value() only uses the default when the setting is missing).
+			$default_account_status = 'active';
+		}
 
 		$data = array();
 		$data['user_name'] = '';
@@ -884,6 +888,10 @@ function swpm_update_member_subscription_start_date_if_applicable( &$ipn_data ) 
 	$email = isset( $ipn_data['payer_email'] ) ? $ipn_data['payer_email'] : '';
 	$subscr_id = isset( $ipn_data['subscr_id'] ) ? $ipn_data['subscr_id'] : '';
 	$account_state = SwpmSettings::get_instance()->get_value( 'default-account-status-after-payment', 'active' );
+	if ( empty( $account_state ) ) {
+		//The setting can be saved as an empty value. Without this, the renewal would make the member's account status blank.
+		$account_state = 'active';
+	}
     $account_state = apply_filters( 'swpm_account_status_for_subscription_start_date_update', $account_state );
 
 	if( empty( $subscr_id ) ) {

@@ -908,5 +908,77 @@ check( 'A Subscriber cannot reset the debug logs', false === strpos( $response['
 $response = $reset_logs( wp_login_session( 'e2e_ajax_mgr' ), '/wp-admin/admin.php?page=simple_wp_membership_settings' );
 check( 'A delegated manager can still reset the debug logs', false !== strpos( $response['body'], '"success":true' ) && ! $log_has( 'e2e-log-marker' ) );
 
+echo "--- The default account status settings saved as an empty value (forum report of 2026-12) ---\n";
+
+//The renewal payments and the new paid members are tested in tests/phpunit/tests/test-default-account-status.php.
+//Changes plugin settings directly in the database (null removes the setting). WP-CLI doesn't run the settings page's sanitize callback.
+$change_settings = function ( $changes ) {
+	$code = '$s = get_option( \'swpm-settings\' );';
+	foreach ( $changes as $key => $value ) {
+		$code .= null === $value ? " unset( \$s['{$key}'] );" : " \$s['{$key}'] = '{$value}';";
+	}
+	wp_cli( 'eval ' . escapeshellarg( $code . ' update_option( \'swpm-settings\', $s );' ) );
+};
+$saved_setting = function ( $key ) {
+	global $prefix;
+	$settings = unserialize( db_value( "SELECT option_value FROM {$prefix}options WHERE option_name = 'swpm-settings'" ) );
+	return isset( $settings[ $key ] ) ? $settings[ $key ] : null;
+};
+$status_by_user_name = function ( $user_name ) {
+	global $prefix;
+	return db_value( "SELECT account_state FROM {$prefix}swpm_members_tbl WHERE user_name = ?", 's', array( $user_name ) );
+};
+
+//59. The first wp-admin page of a new install: no Stripe signing secret and no status settings yet. The Stripe notice check saves the settings.
+$change_settings( array( 'default-account-status' => null, 'default-account-status-after-payment' => null, 'stripe-webhook-signing-secret' => null, 'stripe_webhook_signing_key_config_required' => null ) );
+$session = wp_login_session( 'e2e_owner' );
+admin_request( $session, '/wp-admin/profile.php' );
+check( 'The first wp-admin page of a new install saves the plugin settings (the Stripe notice check)', 'no' === $saved_setting( 'stripe_webhook_signing_key_config_required' ) );
+check( 'The first wp-admin page of a new install does not save the status settings as empty', 'active' === $saved_setting( 'default-account-status' ) && 'active' === $saved_setting( 'default-account-status-after-payment' ) );
+
+//60. A front-end registration with the setting empty, then Pending.
+$change_settings( array( 'default-account-status' => '' ) );
+submit_registration( $free_page, 'e2e_status_empty', $free_fields );
+check( 'A registration with an empty Default Account Status setting creates an active member', 'active' === $status_by_user_name( 'e2e_status_empty' ) );
+$change_settings( array( 'default-account-status' => 'pending' ) );
+submit_registration( $free_page, 'e2e_status_pending', $free_fields );
+check( 'A registration with the Default Account Status setting on Pending creates a pending member', 'pending' === $status_by_user_name( 'e2e_status_pending' ) );
+
+//61. A member added in the dashboard with the setting empty.
+$add_page = '/wp-admin/admin.php?page=simple_wp_membership&member_action=add';
+$form     = admin_request( $session, $add_page );
+$change_settings( array( 'default-account-status' => '' ) );
+admin_request(
+	$session,
+	$add_page,
+	array(
+		'createswpmuser'                     => 'Add New Member',
+		'user_name'                          => 'e2e_status_admin_add',
+		'email'                              => 'e2e_status_admin_add@example.com',
+		'password'                           => 'E2e-Test-Password-123!',
+		'password_re'                        => 'E2e-Test-Password-123!',
+		'membership_level'                   => $free_level,
+		'_wpnonce_create_swpmuser_admin_end' => (string) form_field_value( $form['body'], '_wpnonce_create_swpmuser_admin_end' ),
+	)
+);
+check( 'A member added in the dashboard with an empty Default Account Status setting is active', 'active' === $status_by_user_name( 'e2e_status_admin_add' ) );
+
+//62. Saving the General Settings tab keeps the selected values.
+$settings_page = '/wp-admin/admin.php?page=simple_wp_membership_settings';
+$form          = admin_request( $session, $settings_page );
+$form_html     = (string) strstr( $form['body'], '<form action="options.php"' );
+admin_request(
+	$session,
+	'/wp-admin/options.php',
+	array(
+		'tab'           => '1',
+		'option_page'   => 'swpm-settings-tab-1',
+		'action'        => 'update',
+		'_wpnonce'      => (string) form_field_value( $form_html, '_wpnonce' ),
+		'swpm-settings' => array( 'default-account-status' => 'pending', 'default-account-status-after-payment' => 'inactive' ),
+	)
+);
+check( 'Saving the General Settings tab keeps the selected status settings', 'pending' === $saved_setting( 'default-account-status' ) && 'inactive' === $saved_setting( 'default-account-status-after-payment' ) );
+
 echo "\n" . ( 0 === $failures ? 'All endpoint tests passed.' : "{$failures} endpoint test(s) failed." ) . "\n";
 exit( 0 === $failures ? 0 : 1 );

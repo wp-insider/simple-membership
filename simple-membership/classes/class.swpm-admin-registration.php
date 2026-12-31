@@ -42,6 +42,10 @@ class SwpmAdminRegistration extends SwpmRegistration {
                         SwpmMemberUtils::check_and_die_if_username_belongs_to_admin_user($member_info['user_name']);
 
 			$account_status = SwpmSettings::get_instance()->get_value( 'default-account-status', 'active' );
+			if ( empty( $account_status ) ) {
+				//The setting can be saved as an empty value (get_value() only uses the default when the setting is missing).
+				$account_status = 'active';
+			}
 			$member_info['account_state'] = $account_status;
 			$plain_password = $member_info['plain_password'];
 			unset( $member_info['plain_password'] );

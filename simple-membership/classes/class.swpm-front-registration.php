@@ -340,6 +340,10 @@ class SwpmFrontRegistration extends SwpmRegistration {
 			if ( !isset( $account_status ) || empty( $account_status ) ){
 				//Fallback. Use the value from the global settings.
 				$account_status = SwpmSettings::get_instance()->get_value( 'default-account-status', 'active' );
+				if ( empty( $account_status ) ) {
+					//The setting can be saved as an empty value (get_value() only uses the default when the setting is missing).
+					$account_status = 'active';
+				}
 			}
 		}
 		$member_info['account_state'] = $account_status;

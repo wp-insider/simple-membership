@@ -1720,8 +1720,9 @@ class SwpmSettings {
 		$output['thank-you-page-url']       = isset( $input['thank-you-page-url'] ) ? esc_url( $input['thank-you-page-url'] ) : '';
 		$output['password-reset-using-link'] = isset( $input['password-reset-using-link'] ) ? esc_attr( $input['password-reset-using-link'] ) : '';
 		$output['join-us-page-url']         = isset( $input['join-us-page-url'] ) ? esc_url( $input['join-us-page-url'] ) : '';
-		$output['default-account-status']   = isset( $input['default-account-status'] ) ? esc_attr( $input['default-account-status'] ) : '';
-		$output['default-account-status-after-payment']   = isset( $input['default-account-status-after-payment'] ) ? esc_attr( $input['default-account-status-after-payment'] ) : '';
+		//The account status settings are never saved empty (an empty value would give members a blank account status).
+		$output['default-account-status']   = ! empty( $input['default-account-status'] ) ? esc_attr( $input['default-account-status'] ) : 'active';
+		$output['default-account-status-after-payment']   = ! empty( $input['default-account-status-after-payment'] ) ? esc_attr( $input['default-account-status-after-payment'] ) : 'active';
 		$output['members-login-to-comment'] = isset( $input['members-login-to-comment'] ) ? esc_attr( $input['members-login-to-comment'] ) : '';
 		$output['password-visibility-login-form'] = isset( $input['password-visibility-login-form'] ) ? esc_attr( $input['password-visibility-login-form'] ) : '';
 		$output['password-visibility-toggler-style-login-form'] = isset( $input['password-visibility-toggler-style-login-form'] ) ? esc_attr( $input['password-visibility-toggler-style-login-form'] ) : '';

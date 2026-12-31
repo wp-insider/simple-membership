@@ -204,6 +204,8 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 - Added autocomplete attributes to the login form and the new UI registration and edit profile forms, so browsers and password managers can fill them in. The login username field no longer starts with a capital letter on phones, and screen readers now announce the login error message. Thanks to dvsmith for the suggestions.
 - Fixed Stripe Buy Now payments failing with a payment amount mismatch error when Stripe's automatic tax is added on top of the price. Thanks to Matt Erickson for reporting this.
 - Fixed an issue where a member's account status could become blank after a payment if the "Default Account Status After Payment" setting was saved as empty.
+- Fixed broken images and links in the Send Direct Email feature on WordPress 7.2. The warning message for an existing subscription on the Stripe and PayPal subscription buttons had the same issue.
+- Fixed the same warning message losing text when a button is edited, if the message has an HTML attribute with double quotes in its text (for example an image's alt text).
 
 = 4.9.5 =
 - Added browser validation for the 60-character username limit to the v2 registration and admin add member forms.

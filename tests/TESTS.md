@@ -94,7 +94,12 @@ The Stripe events are signed with a test signing secret. IPNs are made from the 
 - A Subscriber can't reset the debug logs with the nonce from their own profile page. Before the fix, this check (test 57) fails.
 - A delegated manager (a Contributor with the plugin's dashboard) can still reset them from the settings page.
 
-**The default account status settings saved as an empty value** (from the 2026-12 forum report about blank statuses; the last section of the endpoint tests)
+**HTML saved from the dashboard forms** (the WordPress 7.2 `wp_kses()` change, 2026-12; the last section of the endpoint tests)
+- A direct email keeps its image, link, inline style, quotes and a real backslash, has no extra backslashes, and loses a script tag and an `onerror` attribute. Saving it again from the editor changes nothing. The body is saved with "View Recipient List", so sending the email isn't tested.
+- The warning message for an existing subscription keeps its link, quotes and backslash on a Stripe subscription button (created and edited) and a new PayPal subscription button (edited only, because creating one sends requests to PayPal). Editing the button again changes nothing, also when an attribute has escaped quotes in its text (this failed on every WordPress version before the edit field used `esc_textarea()`).
+- On WordPress 7.2, these checks fail without the fix (the slashes must be removed before `wp_kses_post()`).
+
+**The default account status settings saved as an empty value** (from the 2026-12 forum report about blank statuses)
 - The first wp-admin page of a new install without a Stripe signing secret (the Stripe notice check saves the settings there) doesn't save the two status settings as empty.
 - With an empty "Default Account Status", a front-end registration and a member added in the dashboard are active. With Pending, a registration is pending.
 - Saving the General Settings tab keeps the selected values.

@@ -264,6 +264,8 @@ function admin_request( $cookie_file, $endpoint, $fields = null ) {
 		CURLOPT_RETURNTRANSFER => true,
 		CURLOPT_FOLLOWLOCATION => false,
 		CURLOPT_TIMEOUT        => 30,
+		//WordPress shows the visual editor (the direct email form) only to a browser it knows.
+		CURLOPT_USERAGENT      => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
 	);
 	if ( null !== $fields ) {
 		$options[ CURLOPT_POST ]       = true;
@@ -979,6 +981,132 @@ admin_request(
 	)
 );
 check( 'Saving the General Settings tab keeps the selected status settings', 'pending' === $saved_setting( 'default-account-status' ) && 'inactive' === $saved_setting( 'default-account-status-after-payment' ) );
+
+echo "--- HTML saved from the dashboard forms: the direct email and the subscription buttons' warning message (WordPress 7.2, 2026-12) ---\n";
+
+//WordPress adds slashes to the request data. The slashed HTML was passed to wp_kses_post(), and WordPress 7.2 damages attributes with slashed quotes.
+//WordPress 7.2 can also change the order of the attributes, so the checks look for each attribute.
+$has_all = function ( $html, $parts ) {
+	$html = html_entity_decode( (string) $html, ENT_QUOTES | ENT_HTML5 );
+	foreach ( $parts as $part ) {
+		if ( false === strpos( $html, $part ) ) {
+			echo "    Missing: {$part}\n    In:      {$html}\n";
+			return false;
+		}
+	}
+	return true;
+};
+$session = wp_login_session( 'e2e_owner' );
+
+//63. The direct email body. "View Recipient List" saves the body the same way as the send button, but sends no email.
+$email_page = '/wp-admin/admin.php?page=simple_wp_membership&member_action=send_direct_email';
+$save_email = function ( $body ) use ( $session, $email_page, $saved_setting ) {
+	$form = admin_request( $session, $email_page );
+	admin_request(
+		$session,
+		$email_page,
+		array(
+			'send_email_menu_target_recipients' => 'members_id',
+			'send_email_members_id'             => '1',
+			'send_email_subject'                => 'E2E direct email',
+			'send_email_enable_html'            => 'on',
+			'send_email_body'                   => $body,
+			'list_recipient_list'               => 'View Recipient List',
+			'swpm_send_email_nonce'             => (string) form_field_value( $form['body'], 'swpm_send_email_nonce' ),
+		)
+	);
+	$data = $saved_setting( 'send_email_menu_data' );
+	return isset( $data['send_email_body'] ) ? $data['send_email_body'] : '';
+};
+$email_parts = array( 'style="color: red', 'href="https://example.com/page?a=1&b=2"', 'src="https://example.com/photo.jpg"', 'alt="Dad\'s "best" photo"', 'It\'s "quoted"', 'C:\folder' );
+$saved_email = $save_email( '<p style="color: red">It\'s "quoted" <a href="https://example.com/page?a=1&amp;b=2">link</a> C:\folder</p><img src="https://example.com/photo.jpg" alt="Dad\'s &quot;best&quot; photo" onerror="alert(1)" /><script>alert(1)</script>' );
+check( 'A direct email keeps its image, link, inline style, quotes and backslash', $has_all( $saved_email, $email_parts ) );
+check( 'A direct email has no extra backslashes, and the script tag and the onerror attribute are removed', 1 === substr_count( $saved_email, '\\' ) && false === stripos( $saved_email, '<script' ) && false === stripos( $saved_email, 'onerror' ) );
+$form   = admin_request( $session, $email_page );
+$editor = preg_match( '#<textarea[^>]*name="send_email_body"[^>]*>(.*?)</textarea>#s', $form['body'], $match ) ? html_entity_decode( $match[1], ENT_QUOTES | ENT_HTML5 ) : '';
+check( 'Saving the direct email again from the editor changes nothing', '' !== $saved_email && $saved_email === $save_email( $editor ) );
+
+//64. The warning message for an existing subscription: a Stripe button (created, then edited twice) and a new PayPal button (edited twice).
+$warning_message  = 'You\'re "subscribed" <a href="https://example.com/cancel?x=1" title="Cancel &quot;it&quot; now">here</a> C:\folder';
+$warning_parts    = array( 'You\'re "subscribed"', 'href="https://example.com/cancel?x=1"', 'title="Cancel "it" now"', ' C:\folder' );
+$button_id_by_name = function ( $button_name ) {
+	global $prefix;
+	return (string) db_value( "SELECT ID FROM {$prefix}posts WHERE post_type = 'swpm_payment_button' AND post_title = ?", 's', array( $button_name ) );
+};
+$saved_warning = function ( $button_id ) {
+	global $prefix;
+	return (string) db_value( "SELECT meta_value FROM {$prefix}postmeta WHERE post_id = ? AND meta_key = 'warning_msg_for_existing_sub'", 's', array( $button_id ) );
+};
+//Saves the button's edit form. Without a message, the message in the form is sent back (what the browser does).
+$edit_button = function ( $button_id, $type, $nonce_name, $fields, $message = null ) use ( $session, $level_id ) {
+	$page = '/wp-admin/admin.php?page=simple_wp_membership_payments&tab=edit_button&button_id=' . $button_id . '&button_type=' . $type;
+	$form = admin_request( $session, $page );
+	admin_request(
+		$session,
+		$page,
+		array_merge(
+			array(
+				'button_id'                    => $button_id,
+				'membership_level_id'          => $level_id,
+				'return_url'                   => '',
+				'warning_msg_for_existing_sub' => null === $message ? (string) form_field_value( $form['body'], 'warning_msg_for_existing_sub' ) : $message,
+				$nonce_name                    => (string) form_field_value( $form['body'], $nonce_name ),
+			),
+			$fields
+		)
+	);
+};
+
+$create_page   = '/wp-admin/admin.php?page=simple_wp_membership_payments&tab=create_new_button';
+$stripe_nonce  = 'swpm_admin_add_edit_stripe_sca_subs_btn';
+$stripe_fields = array( 'button_name' => 'E2E Stripe Warning Button', 'button_image_url' => '', 'stripe_plan_id' => 'price_e2e', 'stripe_trial_period' => '' );
+$step_1        = admin_request( $session, $create_page );
+$step_2        = admin_request( $session, $create_page, array( 'button_type' => 'stripe_sca_subscription', 'swpm_button_type_selected' => 'Next', 'swpm_admin_create_btns' => (string) form_field_value( $step_1['body'], 'swpm_admin_create_btns' ) ) );
+admin_request(
+	$session,
+	$create_page,
+	array_merge(
+		$stripe_fields,
+		array(
+			'swpm_stripe_sca_subscription_save_submit' => 'Save Payment Data',
+			$stripe_nonce                              => (string) form_field_value( $step_2['body'], $stripe_nonce ),
+			'button_type'                              => 'stripe_sca_subscription',
+			'membership_level_id'                      => $level_id,
+			'return_url'                               => '',
+			'warning_msg_for_existing_sub'             => $warning_message,
+		)
+	)
+);
+$stripe_button = $button_id_by_name( 'E2E Stripe Warning Button' );
+$first_message = $saved_warning( $stripe_button );
+check( "A new Stripe subscription button keeps the warning message's link, quotes and backslash", $has_all( $first_message, $warning_parts ) );
+$stripe_fields['swpm_stripe_sca_subscription_edit_submit'] = 'Save Payment Data';
+$edit_button( $stripe_button, 'stripe_sca_subscription', $stripe_nonce, $stripe_fields );
+$edit_button( $stripe_button, 'stripe_sca_subscription', $stripe_nonce, $stripe_fields );
+check( 'Editing the Stripe subscription button twice does not change the warning message', '' !== $first_message && $first_message === $saved_warning( $stripe_button ) );
+
+//The PayPal button is not created with the form, because that sends webhook requests to PayPal. The form needs a PayPal client ID to open.
+$change_settings( array( 'paypal-sandbox-client-id' => 'e2e-client-id' ) );
+wp_cli( 'eval ' . escapeshellarg( 'wp_insert_post( array( \'post_type\' => \'swpm_payment_button\', \'post_status\' => \'publish\', \'post_title\' => \'E2E PayPal Warning Button\' ) );' ) );
+$paypal_button = $button_id_by_name( 'E2E PayPal Warning Button' );
+$paypal_nonce  = 'swpm_admin_add_edit_pp_subscription_new_btn';
+$paypal_fields = array(
+	'swpm_pp_subscription_new_edit_submit' => 'Save Payment Data',
+	'button_name'                          => 'E2E PayPal Warning Button',
+	'payment_currency'                     => 'USD',
+	'recurring_billing_amount'             => '10',
+	'recurring_billing_cycle'              => '1',
+	'recurring_billing_cycle_term'         => 'M',
+	'recurring_billing_cycle_count'        => '',
+	'trial_billing_amount'                 => '',
+	'trial_billing_cycle'                  => '',
+	'trial_billing_cycle_term'             => 'D',
+);
+$edit_button( $paypal_button, 'pp_subscription_new', $paypal_nonce, $paypal_fields, $warning_message );
+$first_message = $saved_warning( $paypal_button );
+check( "A new PayPal subscription button keeps the warning message's link, quotes and backslash", $has_all( $first_message, $warning_parts ) );
+$edit_button( $paypal_button, 'pp_subscription_new', $paypal_nonce, $paypal_fields );
+check( 'Editing the PayPal subscription button again does not change the warning message', '' !== $first_message && $first_message === $saved_warning( $paypal_button ) );
 
 echo "\n" . ( 0 === $failures ? 'All endpoint tests passed.' : "{$failures} endpoint test(s) failed." ) . "\n";
 exit( 0 === $failures ? 0 : 1 );

@@ -330,7 +330,8 @@ function swpm_render_new_edit_stripe_sca_subscription_button_interface( $opts, $
 
 						<br />
 						<p><strong><?php esc_attr_e( 'Message to Display for Existing Subscription', 'simple-membership' ); ?></strong></p>
-                        <input type="text" size="100" name="warning_msg_for_existing_sub" value="<?php echo ( $edit && isset($opts['warning_msg_for_existing_sub'][0]) ? esc_attr($opts['warning_msg_for_existing_sub'][0]) : '' ); ?>" />
+                        <?php //esc_textarea() also encodes existing entities. esc_attr() doesn't, so a &quot; in the message's HTML would become a real quote and break it on the next save. ?>
+                        <input type="text" size="100" name="warning_msg_for_existing_sub" value="<?php echo ( $edit && isset($opts['warning_msg_for_existing_sub'][0]) ? esc_textarea($opts['warning_msg_for_existing_sub'][0]) : '' ); ?>" />
                         <p class="description">
 							<?php 
 							esc_attr_e( 'Enter the custom message you want to show to logged-in members who already have an active subscription.', 'simple-membership' );
@@ -441,7 +442,8 @@ function swpm_save_edit_stripe_sca_subscription_button_data() {
 
 		update_post_meta( $button_id, 'show_warning_if_any_active_sub', isset( $_POST['show_warning_if_any_active_sub'] ) ? $_POST['show_warning_if_any_active_sub'] : '' );
 		update_post_meta( $button_id, 'hide_btn_if_any_active_sub', isset( $_POST['hide_btn_if_any_active_sub'] ) ? $_POST['hide_btn_if_any_active_sub'] : '' );
-		update_post_meta( $button_id, 'warning_msg_for_existing_sub', isset( $_POST['warning_msg_for_existing_sub'] ) ? wp_kses_post($_POST['warning_msg_for_existing_sub']) : '' );
+		//wp_kses_post() needs the HTML without slashes (WordPress 7.2+). update_post_meta() removes slashes, so add them back.
+		update_post_meta( $button_id, 'warning_msg_for_existing_sub', isset( $_POST['warning_msg_for_existing_sub'] ) ? wp_slash( wp_kses_post( wp_unslash( $_POST['warning_msg_for_existing_sub'] ) ) ) : '' );
 
 		//API details
 		$stripe_test_secret_key = isset( $_POST['stripe_test_secret_key'] ) ? sanitize_text_field( stripslashes ( $_POST['stripe_test_secret_key'] ) ) : '';

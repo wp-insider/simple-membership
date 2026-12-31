@@ -46,7 +46,8 @@ class SWPM_Send_Direct_Email_Menu{
             $send_email_menu_data['send_email_members_id'] = (isset($_POST['send_email_members_id']) && $_POST['send_email_members_id'] != '' && $target_recipients === 'members_id') ? sanitize_text_field($_POST['send_email_members_id']) : '';
             $send_email_menu_data['send_email_enable_html'] = (isset($_POST['send_email_enable_html']) && $_POST['send_email_enable_html'] === 'on') ? 'on' : '';
 			$send_email_menu_data['send_email_subject'] = (isset($_POST['send_email_subject']) && $_POST['send_email_subject'] != '') ? sanitize_text_field($_POST['send_email_subject']) : '';
-			$send_email_menu_data['send_email_body'] = (isset($_POST['send_email_body']) && $_POST['send_email_body'] != '') ? stripslashes(wp_kses_post($_POST['send_email_body'])) : '';
+			//Remove the slashes before wp_kses_post(). Since WordPress 7.2, it damages HTML attributes that have escaped quotes.
+			$send_email_menu_data['send_email_body'] = (isset($_POST['send_email_body']) && $_POST['send_email_body'] != '') ? wp_kses_post( wp_unslash( $_POST['send_email_body'] ) ) : '';
 
 			// Save the values for future
 			SwpmSettings::get_instance()->set_value('send_email_menu_data', $send_email_menu_data);

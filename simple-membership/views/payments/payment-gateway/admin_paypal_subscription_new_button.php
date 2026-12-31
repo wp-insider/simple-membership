@@ -83,7 +83,8 @@ function swpm_save_edit_pp_subscription_new_button_data() {
 	    // Active subscription check settings.
         update_post_meta( $button_id, 'show_warning_if_any_active_sub', isset( $_REQUEST['show_warning_if_any_active_sub'] ) ? $_REQUEST['show_warning_if_any_active_sub'] : '' );
 	    update_post_meta( $button_id, 'hide_btn_if_any_active_sub', isset( $_REQUEST['hide_btn_if_any_active_sub'] ) ? $_REQUEST['hide_btn_if_any_active_sub'] : '' );
-	    update_post_meta( $button_id, 'warning_msg_for_existing_sub', isset( $_REQUEST['warning_msg_for_existing_sub'] ) ? wp_kses_post($_REQUEST['warning_msg_for_existing_sub']) : '' );
+	    //wp_kses_post() needs the HTML without slashes (WordPress 7.2+). update_post_meta() removes slashes, so add them back.
+	    update_post_meta( $button_id, 'warning_msg_for_existing_sub', isset( $_REQUEST['warning_msg_for_existing_sub'] ) ? wp_slash( wp_kses_post( wp_unslash( $_REQUEST['warning_msg_for_existing_sub'] ) ) ) : '' );
 
 	    //Check if webhooks already configured for this site. If not, create necessary webhooks.
 		SWPM_PayPal_Utility_Functions::check_and_create_webhooks_for_this_site();
@@ -146,7 +147,8 @@ function swpm_save_edit_pp_subscription_new_button_data() {
 	    // Active subscription check settings.
 	    update_post_meta( $button_id, 'show_warning_if_any_active_sub', isset( $_REQUEST['show_warning_if_any_active_sub'] ) ? $_REQUEST['show_warning_if_any_active_sub'] : '' );
 	    update_post_meta( $button_id, 'hide_btn_if_any_active_sub', isset( $_REQUEST['hide_btn_if_any_active_sub'] ) ? $_REQUEST['hide_btn_if_any_active_sub'] : '' );
-	    update_post_meta( $button_id, 'warning_msg_for_existing_sub', isset( $_REQUEST['warning_msg_for_existing_sub'] ) ? wp_kses_post($_REQUEST['warning_msg_for_existing_sub']) : '' );
+	    //wp_kses_post() needs the HTML without slashes (WordPress 7.2+). update_post_meta() removes slashes, so add them back.
+	    update_post_meta( $button_id, 'warning_msg_for_existing_sub', isset( $_REQUEST['warning_msg_for_existing_sub'] ) ? wp_slash( wp_kses_post( wp_unslash( $_REQUEST['warning_msg_for_existing_sub'] ) ) ) : '' );
 
         echo '<div id="message" class="updated fade"><p>Payment button data successfully updated!</p></div>';
     }
@@ -494,7 +496,8 @@ function render_save_edit_pp_subscription_new_button_interface($bt_opts, $is_edi
 
                             <br />
                             <p><strong><?php esc_attr_e( 'Message to Display for Existing Subscription' , 'simple-membership'); ?></strong></p>
-                            <input type="text" size="100" name="warning_msg_for_existing_sub" value="<?php echo ( $is_edit_mode && isset( $bt_opts['warning_msg_for_existing_sub'] ) ? esc_attr($bt_opts['warning_msg_for_existing_sub']) : '' ); ?>" />
+                            <?php //esc_textarea() also encodes existing entities. esc_attr() doesn't, so a &quot; in the message's HTML would become a real quote and break it on the next save. ?>
+                            <input type="text" size="100" name="warning_msg_for_existing_sub" value="<?php echo ( $is_edit_mode && isset( $bt_opts['warning_msg_for_existing_sub'] ) ? esc_textarea($bt_opts['warning_msg_for_existing_sub']) : '' ); ?>" />
                             <p class="description">
 				                <?php
 				                esc_attr_e( 'Enter the custom message you want to show to logged-in members who already have an active subscription.', 'simple-membership' );

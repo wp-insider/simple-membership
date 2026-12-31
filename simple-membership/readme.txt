@@ -5,7 +5,7 @@ Tags: member, members, members only, membership, memberships, register, WordPres
 Requires at least: 6.0
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 4.9.5
+Stable tag: 4.9.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -196,12 +196,12 @@ You can find the full documentation for this plugin on the [Simple Membership pl
 
 == Changelog ==
 
-= WIP =
+= 4.9.6 =
 - PayPal PPCP subscriptions: the payment record now saves the amount and currency from PayPal, not the ones sent by the buyer's browser. Before, a buyer could change the saved amount (for example to inflate an affiliate commission). Thanks to Thomas LEJEUNE for reporting this.
 - Admin dashboard: when the "Admin Dashboard Access Permission" setting lets other users (for example Editors) manage members, only a site administrator can now edit a member whose WordPress account has administrator permissions, or a member of a level whose role has administrator permissions. Before, such a user could set a new password or email on an administrator's account by editing its member record without changing the level. Thanks to miielp for reporting this.
-- Admin dashboard: added the missing permission checks to the requests that dismiss the feedback notice and the old Stripe API version notice, reset the debug log files, and reset the login events. Before, any logged-in user who could open the WordPress dashboard could dismiss those two notices or reset the debug log files. Thanks to the WordPress.org plugin team for forwarding the report.
-- Fixed PHP "Undefined array key" warnings (free-membership-id, default-account-status, default-account-status-after-payment) after activating the plugin on a new site. Thanks to Manuel Ballesta Ruiz for reporting this.
-- Added autocomplete attributes to the login form and the new UI registration and edit profile forms, so browsers and password managers can fill them in. The login username field no longer starts with a capital letter on phones, and screen readers now announce the login error message. Thanks to dvsmith for the suggestions.
+- Admin dashboard: added the missing permission checks to the requests that dismiss the feedback notice and the old Stripe API version notice, reset the debug log files, and reset the login events. Before, any logged-in user who could open the WordPress dashboard could dismiss those two notices or reset the debug log files.
+- Fixed PHP "Undefined array key" warnings (free-membership-id, default-account-status, default-account-status-after-payment) after activating the plugin on a new site.
+- Added autocomplete attributes to the login form and the new UI registration and edit profile forms, so browsers and password managers can fill them in. The login username field no longer starts with a capital letter on phones, and screen readers now announce the login error message.
 - Fixed Stripe Buy Now payments failing with a payment amount mismatch error when Stripe's automatic tax is added on top of the price. Thanks to Matt Erickson for reporting this.
 - Fixed an issue where a member's account status could become blank after a payment if the "Default Account Status After Payment" setting was saved as empty.
 - Fixed broken images and links in the Send Direct Email feature on WordPress 7.2. The warning message for an existing subscription on the Stripe and PayPal subscription buttons had the same issue.
